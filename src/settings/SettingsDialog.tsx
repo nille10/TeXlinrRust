@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { Dialog } from "../components/Dialog";
 import { Switch } from "../components/Switch";
@@ -6,8 +5,7 @@ import { Button } from "../components/Button";
 import { DEFAULT_SETTINGS, type AppSettings } from "../lib/ipc";
 import { useSettings } from "../state/settings";
 import { useView } from "../state/view";
-
-type Tab = "general" | "colors";
+import { LatexTab } from "./LatexTab";
 
 const COLORS: { key: keyof Pick<AppSettings, "accent" | "accentDark" | "accentLight">; label: string }[] = [
   { key: "accent", label: "Akzentfarbe" },
@@ -17,9 +15,9 @@ const COLORS: { key: keyof Pick<AppSettings, "accent" | "accentDark" | "accentLi
 
 /** Einstellungen (ersetzt `SettingsWindow`). Änderungen wirken sofort, wie in der Java-Version. */
 export function SettingsDialog() {
-  const { settingsOpen, setSettingsOpen } = useView();
+  const { settingsOpen, setSettingsOpen, settingsTab: tab } = useView();
+  const setTab = (t: typeof tab) => setSettingsOpen(true, t);
   const { settings, update } = useSettings();
-  const [tab, setTab] = useState<Tab>("general");
 
   return (
     <Dialog
@@ -29,7 +27,7 @@ export function SettingsDialog() {
       footer={<Button onClick={() => setSettingsOpen(false)}>Schließen</Button>}
     >
       <div role="tablist" className="mb-4 inline-flex rounded-lg bg-surface-2 p-0.5 ring-1 ring-line">
-        {([["general", "Allgemein"], ["colors", "Farben"]] as const).map(([id, label]) => (
+        {([["general", "Allgemein"], ["colors", "Farben"], ["latex", "LaTeX"]] as const).map(([id, label]) => (
           <button
             key={id}
             role="tab"
@@ -94,6 +92,8 @@ export function SettingsDialog() {
           </div>
         </div>
       )}
+
+      {tab === "latex" && <LatexTab />}
     </Dialog>
   );
 }

@@ -5,6 +5,7 @@ export function isMac(platform: string = navigator.platform || navigator.userAge
 
 const MAC_SYMBOLS: Record<string, string> = {
   CmdOrCtrl: "⌘",
+  Ctrl: "⌃",
   Shift: "⇧",
   Alt: "⌥",
   Enter: "↩",
@@ -14,6 +15,7 @@ const MAC_SYMBOLS: Record<string, string> = {
 
 const PC_NAMES: Record<string, string> = {
   CmdOrCtrl: "Strg",
+  Ctrl: "Strg",
   Shift: "Umschalt",
   Alt: "Alt",
   Enter: "Enter",
@@ -28,7 +30,7 @@ const PC_NAMES: Record<string, string> = {
 export function formatShortcut(accelerator: string, mac: boolean = isMac()): string {
   const parts = accelerator.split("+");
   if (mac) {
-    const order = ["Alt", "Shift", "CmdOrCtrl"];
+    const order = ["Ctrl", "Alt", "Shift", "CmdOrCtrl"];
     const mods = order.filter((m) => parts.includes(m)).map((m) => MAC_SYMBOLS[m]);
     const keys = parts.filter((p) => !order.includes(p)).map((p) => MAC_SYMBOLS[p] ?? p);
     return [...mods, ...keys].join("");

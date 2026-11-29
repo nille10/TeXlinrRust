@@ -1,37 +1,44 @@
 import { useEffect } from "react";
-import { onMenu } from "../lib/ipc";
+import { onEvent, onMenu } from "../lib/ipc";
 import { reportError } from "../lib/errors";
 import { SplitPane } from "../components/SplitPane";
 import { Toaster } from "../components/Toaster";
+import { BuildErrorDialog } from "../dialogs/BuildErrorDialog";
+import { Prompts } from "../dialogs/Prompts";
+import { PdfPreview } from "../preview/PdfPreview";
+import { SearchOverlay } from "../search/SearchOverlay";
 import { SettingsDialog } from "../settings/SettingsDialog";
-import { useView, type Area } from "../state/view";
-import { PreviewPane } from "./PreviewPane";
+import { useProject } from "../state/project";
+import { useSchema } from "../state/schema";
+import { useView } from "../state/view";
+import * as A from "./actions";
+import { handleGlobalKey, runCommand } from "./commands";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { Toolbar } from "./Toolbar";
 import { WorkArea } from "./WorkArea";
 
-const MENU_AREAS: Record<string, Area> = {
-  "view.tree": "tree",
-  "view.images": "images",
-  "view.formalities": "formalities",
-  "view.sources": "sources",
-};
-
 /** Hauptfenster (ersetzt `MainWindow`): Toolbar, Sidebar, Arbeitsbereich | Vorschau, Statusleiste. */
 export function AppShell() {
-  const { previewVisible, setArea, togglePreview, setSettingsOpen } = useView();
+  const previewVisible = useView((s) => s.previewVisible);
+  const hasProject = useProject((s) => s.snapshot !== null);
 
   useEffect(() => {
-    const unlisten = onMenu((id) => {
-      if (id in MENU_AREAS) setArea(MENU_AREAS[id]);
-      else if (id === "view.togglePreview") togglePreview();
-      else if (id === "settings.open") setSettingsOpen(true);
-    });
+    void useSchema.getState().load();
+    void A.restoreLastProject();
+    const unlisten = [
+      onMenu((id) => {
+        if (!runCommand(id, "menu")) reportError(`Unbekannter Menüeintrag: ${id}`);
+      }),
+      // Fenster schließen: offene Eingaben schreiben, dann fragt Rust nach dem Speichern.
+      onEvent("app://close-requested", () => void A.quit()),
+    ];
+    window.addEventListener("keydown", handleGlobalKey);
     return () => {
-      unlisten.then((f) => f()).catch((e) => reportError(e));
+      window.removeEventListener("keydown", handleGlobalKey);
+      unlisten.forEach((u) => u.then((f) => f()).catch((e) => reportError(e)));
     };
-  }, [setArea, togglePreview, setSettingsOpen]);
+  }, []);
 
   return (
     <div className="flex h-full flex-col">
@@ -41,7 +48,7 @@ export function AppShell() {
         <SplitPane
           direction="horizontal"
           first={<WorkArea />}
-          second={<PreviewPane />}
+          second={<PdfPreview />}
           initial={520}
           minFirst={420}
           minSecond={280}
@@ -49,6 +56,9 @@ export function AppShell() {
         />
       </div>
       <StatusBar />
+      {hasProject && <SearchOverlay />}
+      <Prompts />
+      <BuildErrorDialog />
       <SettingsDialog />
       <Toaster />
     </div>

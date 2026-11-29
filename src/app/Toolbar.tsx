@@ -1,48 +1,57 @@
 import {
   ChevronsDownUp, ChevronsUpDown, Columns3, Hammer, IndentDecrease, IndentIncrease,
-  ListPlus, PanelRight, Plus, SquarePlus, Trash2,
+  ListPlus, Loader2, PanelRight, Plus, SquarePlus, Trash2,
 } from "lucide-react";
 import { IconButton } from "../components/IconButton";
 import { formatShortcut } from "../lib/platform";
+import { useBuild } from "../state/build";
+import { useProject } from "../state/project";
 import { useView } from "../state/view";
+import * as A from "./actions";
 
-const PHASE_D = "Wird mit der Gliederung migriert";
-
-/**
- * Werkzeugleiste (ersetzt `view.Toolbar`). Die Gliederungsaktionen und der Build werden in
- * Phase D angeschlossen und sind bis dahin deaktiviert.
- */
+/** Werkzeugleiste (ersetzt `view.Toolbar`). */
 export function Toolbar() {
   const { previewVisible, togglePreview } = useView();
+  const hasProject = useProject((s) => s.snapshot !== null);
+  const hasSelection = useProject((s) => s.selection.length > 0);
+  const abilities = useProject((s) => s.abilities);
+  const running = useBuild((s) => s.running);
   const s = (a: string) => formatShortcut(a);
+  const off = !hasProject;
   return (
     <header className="flex h-11 shrink-0 items-center gap-0.5 border-b border-line bg-surface px-2">
-      <IconButton label="Root-Eintrag" shortcut={s("CmdOrCtrl+Shift+R")} disabled title={PHASE_D} showLabel>
+      <IconButton label="Root-Eintrag" shortcut={s("Ctrl+Shift+R")} disabled={off} showLabel
+        onClick={() => void A.addRoot()}>
         <SquarePlus size={16} />
       </IconButton>
-      <IconButton label="Eintrag" shortcut={s("CmdOrCtrl+W")} disabled title={PHASE_D} showLabel>
+      <IconButton label="Eintrag" shortcut={s("Ctrl+W")} disabled={off} showLabel
+        onClick={() => void A.addSibling()}>
         <Plus size={16} />
       </IconButton>
-      <IconButton label="Untereintrag" shortcut={s("CmdOrCtrl+Shift+Enter")} disabled title={PHASE_D} showLabel>
+      <IconButton label="Untereintrag" shortcut={s("Ctrl+Shift+Enter")} disabled={off || !abilities.addChild}
+        showLabel onClick={() => void A.addChild()}>
         <ListPlus size={16} />
       </IconButton>
-      <IconButton label="Löschen" disabled title={PHASE_D}>
+      <IconButton label="Löschen" disabled={off || !hasSelection}
+        onClick={() => void A.deleteEntries()}>
         <Trash2 size={16} />
       </IconButton>
       <div className="mx-1 h-5 w-px bg-line" />
-      <IconButton label="Ausrücken" shortcut={s("CmdOrCtrl+Left")} disabled title={PHASE_D}>
+      <IconButton label="Ausrücken" shortcut={s("CmdOrCtrl+Left")} disabled={off || !abilities.promote}
+        onClick={() => void A.promote()}>
         <IndentDecrease size={16} />
       </IconButton>
-      <IconButton label="Einrücken" shortcut={s("CmdOrCtrl+Right")} disabled title={PHASE_D}>
+      <IconButton label="Einrücken" shortcut={s("CmdOrCtrl+Right")} disabled={off || !abilities.demote}
+        onClick={() => void A.demote()}>
         <IndentIncrease size={16} />
       </IconButton>
-      <IconButton label="Aufklappen" disabled title={PHASE_D}>
+      <IconButton label="Aufklappen" disabled={off} onClick={A.expandAll}>
         <ChevronsUpDown size={16} />
       </IconButton>
-      <IconButton label="Zuklappen" disabled title={PHASE_D}>
+      <IconButton label="Zuklappen" disabled={off} onClick={A.collapseAll}>
         <ChevronsDownUp size={16} />
       </IconButton>
-      <IconButton label="Neue Spalte" shortcut={s("CmdOrCtrl+Shift+N")} disabled title={PHASE_D}>
+      <IconButton label="Neue Spalte" shortcut={s("CmdOrCtrl+Shift+N")} disabled={off} onClick={A.addColumn}>
         <Columns3 size={16} />
       </IconButton>
       <div className="flex-1" />
@@ -50,9 +59,9 @@ export function Toolbar() {
         className={previewVisible ? "text-accent" : ""}>
         <PanelRight size={16} />
       </IconButton>
-      <IconButton label="Build" shortcut="F5" disabled title="Wird mit der PDF-Erzeugung migriert" showLabel
-        className="ml-1 border border-line-strong">
-        <Hammer size={16} />
+      <IconButton label="Build" shortcut="F5" disabled={off || running} showLabel
+        onClick={() => void A.build()} className="ml-1 border border-line-strong">
+        {running ? <Loader2 size={16} className="animate-spin" /> : <Hammer size={16} />}
       </IconButton>
     </header>
   );

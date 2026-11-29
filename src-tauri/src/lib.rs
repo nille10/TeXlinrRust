@@ -66,6 +66,7 @@ pub fn run() {
             commands::app::app_info,
             commands::app::open_manual,
             commands::app::log_message,
+            commands::app::ui_schema,
             commands::settings::settings_get,
             commands::settings::settings_set,
             commands::project::project_state,
