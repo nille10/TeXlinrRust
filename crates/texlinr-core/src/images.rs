@@ -303,8 +303,11 @@ pub fn import_file(image_dir: &Path, source: &Path) -> CoreResult<String> {
 }
 
 pub(crate) fn copy_mtime(from: &Path, to: &Path) {
-    if let Ok(md) = fs::metadata(from) {
-        let _ = filetime::set_file_mtime(to, filetime::FileTime::from_last_modification_time(&md));
+    let Ok(modified) = fs::metadata(from).and_then(|md| md.modified()) else {
+        return;
+    };
+    if let Ok(file) = fs::OpenOptions::new().write(true).open(to) {
+        let _ = file.set_times(fs::FileTimes::new().set_modified(modified));
     }
 }
 

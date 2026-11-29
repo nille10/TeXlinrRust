@@ -15,7 +15,6 @@ unicode-general-category = "1.1"
 unicode-normalization = "0.1"
 image = { version = "0.25", default-features = false, features = ["png", "gif", "bmp", "jpeg"] }
 trash = "5"
-filetime = "0.2"
 tracing.workspace = true
 
 [dev-dependencies]
