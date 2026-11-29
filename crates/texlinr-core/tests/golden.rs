@@ -16,7 +16,11 @@ fn reference() -> PathBuf {
 
 /// (Name, Eingabe, Einstellungen) wie in `reference/java-harness/gen.sh`.
 /// Name, Eingabe, Einstellungen.
-type Case = (&'static str, &'static str, &'static [(&'static str, &'static str)]);
+type Case = (
+    &'static str,
+    &'static str,
+    &'static [(&'static str, &'static str)],
+);
 
 const CASES: &[Case] = &[
     ("beispiel", "inputs/Beispielprojekt.xml", &[]),

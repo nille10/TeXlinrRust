@@ -243,6 +243,18 @@ pub fn meta_from_properties(name: &str, props: &HashMap<String, String>) -> Imag
     meta
 }
 
+/// Wie [`refresh_with`], ohne den Ordner anzulegen (für alte Bilderordner beim Import).
+pub fn refresh_with_readonly(
+    project: &mut Project,
+    image_dir: &Path,
+    legacy: Option<&HashMap<String, String>>,
+) -> CoreResult<Vec<ImageEntry>> {
+    if !image_dir.is_dir() {
+        return Ok(Vec::new());
+    }
+    refresh_with(project, image_dir, legacy)
+}
+
 fn modified_millis(md: &fs::Metadata) -> i64 {
     md.modified()
         .ok()

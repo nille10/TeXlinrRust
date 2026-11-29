@@ -19,8 +19,11 @@ pub enum CoreError {
     #[error("Pfad liegt außerhalb des erlaubten Ordners: {path}")]
     PathOutsideRoot { path: PathBuf },
 
-    #[error("Ungültige Daten: {0}")]
+    #[error("{0}")]
     InvalidData(String),
+
+    #[error("Die Datei oder der Ordner existiert bereits: {path}")]
+    AlreadyExists { path: PathBuf },
 }
 
 impl CoreError {
@@ -30,10 +33,11 @@ impl CoreError {
             CoreError::Io { .. } => "io",
             CoreError::PathOutsideRoot { .. } => "path_outside_root",
             CoreError::InvalidData(_) => "invalid_data",
+            CoreError::AlreadyExists { .. } => "already_exists",
         }
     }
 
-    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+    pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         CoreError::Io {
             path: path.into(),
             source,

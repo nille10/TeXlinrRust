@@ -11,5 +11,9 @@ pub mod images;
 pub mod java;
 pub mod latex;
 pub mod model;
+pub mod outline_ops;
+pub mod pdf;
+pub mod project_dir;
+pub mod search;
 
 pub use error::{CoreError, CoreResult};

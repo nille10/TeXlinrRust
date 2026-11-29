@@ -4244,6 +4244,7 @@ version = "0.1.0"
 dependencies = [
  "filetime",
  "image",
+ "libc",
  "roxmltree",
  "serde",
  "serde_json",
@@ -4253,6 +4254,8 @@ dependencies = [
  "trash",
  "unicode-general-category",
  "unicode-normalization",
+ "windows-sys 0.61.2",
+ "winreg",
 ]
 
 [[package]]
