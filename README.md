@@ -11,7 +11,7 @@ folgen ab Phase D. Siehe `docs/migration-analysis/` und `docs/architecture/`.
 
 ## Voraussetzungen
 
-- Rust (stable, mindestens 1.85)
+- Rust (stable, mindestens 1.88)
 - Node.js 22
 - Linux zusätzlich: `libwebkit2gtk-4.1-dev`, `librsvg2-dev`
 

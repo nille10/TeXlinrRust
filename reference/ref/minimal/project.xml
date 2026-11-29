@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<outline>
+    <head title="Outliner"/>
+    <formalities coverPage="true" logo="" mode="STANDARD" pageBreakMode="AUTOMATIC" pageUnit="mm" pageWidth="210" showPageNumbers="true">
+        <fachbereich>Technik</fachbereich>
+        <abteilung>Elektrotechnik und Informatik</abteilung>
+        <titel/>
+        <artDerArbeit>Bericht</artDerArbeit>
+        <ort>Deine Stadt</ort>
+    </formalities>
+    <sources/>
+    <node title="Outliner">
+        <content/>
+        <node title="Neuer Eintrag">
+            <content>Hallo</content>
+        </node>
+    </node>
+</outline>

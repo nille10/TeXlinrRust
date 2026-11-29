@@ -1,0 +1,72 @@
+\documentclass[a4paper]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{float} % Platzierung [H] für Abbildungen
+\usepackage{url} % \url im Literaturverzeichnis
+\usepackage{listings} % Codeblöcke (lstlisting)
+\usepackage{amsmath}
+\usepackage{amssymb}
+\title{Wurzel}
+\author{Jürgen Ölmann \and A\_B \& C}
+\date{\today}
+
+\begin{document}
+\pagenumbering{gobble}
+\maketitle
+
+\section{Kapitel & Eins_}
+Zitat \cite{Mueller2020} und \textbf{[Quelle Fehlt nicht gefunden]}\cite{Art1,Web}. sowie \cite{DIN2019}, \\cite:no \cite{misc}_ \cite: leer.
+Bild: 
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/architektur.png}
+    \caption{Architektur des Systems mit Rust & Tauri}
+    \label{fig:architektur}
+\end{figure}
+ und 
+\textbf{[Abbildung fig:architektur\_x nicht gefunden]}
+ 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.33\textwidth]{img/Diagramm_2.png}
+    \caption{Diagramm äöü mit 50%}
+    \label{fig:diag}
+\end{figure}
+
+\textbf{[Abbildung fig:unbekannt\_1 nicht gefunden]}
+ Text\\ 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{img/messaufbau.png}
+    \caption{Messaufbau im Labor}
+    \label{fig:messaufbau}
+\end{figure}
+.
+\cite{mueller2020} \textbf{[Quelle A\_b-c.d:e nicht gefunden]}
+
+\subsection{Unter}
+
+\subsubsection{Tief}
+x < y & z
+	Tab
+
+\clearpage
+
+\section{Zwei}
+
+\clearpage
+
+\section{Drei}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{img/ergebnis.png}
+    \label{fig:ergebnis}
+\end{figure}
+
+
+
+\ifdefined\phantomsection\phantomsection\fi
+\addcontentsline{toc}{section}{\refname}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

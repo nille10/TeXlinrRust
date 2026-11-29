@@ -2,10 +2,14 @@
 //!
 //! Dieser Crate enthält bewusst keine Abhängigkeit zu Tauri oder einer Oberfläche, damit die
 //! gesamte Geschäftslogik (Projektmodell, LaTeX-Erzeugung, Dateiformate) mit `cargo test`
-//! geprüft werden kann. Die Module werden in Phase D schrittweise aus der Java-Version
-//! migriert (siehe `docs/migration-analysis/MIGRATION_PLAN.md`).
+//! geprüft werden kann. Grundlage ist die Java-Version (siehe `docs/migration-analysis/`).
 
 pub mod error;
 pub mod filesystem;
+pub mod formats;
+pub mod images;
+pub mod java;
+pub mod latex;
+pub mod model;
 
 pub use error::{CoreError, CoreResult};
