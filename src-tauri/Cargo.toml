@@ -1,0 +1,31 @@
+[package]
+name = "texlinr"
+description = "TeXlinr – Outliner für wissenschaftliche Arbeiten mit LaTeX-Export und PDF-Vorschau"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "texlinr_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+texlinr-core = { path = "../crates/texlinr-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-clipboard-manager = "2"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+anyhow = "1"
+
+[dev-dependencies]
+tempfile.workspace = true
