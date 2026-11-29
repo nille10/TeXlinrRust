@@ -10,6 +10,12 @@ pub enum AppError {
     #[error("Einstellung ungültig: {0}")]
     InvalidSetting(String),
 
+    #[error("Es ist kein Projekt geöffnet.")]
+    NoProject,
+
+    #[error("{0}")]
+    Invalid(String),
+
     #[error("Interner Fehler: {0}")]
     Internal(String),
 }
@@ -19,6 +25,8 @@ impl AppError {
         match self {
             AppError::Core(e) => e.code(),
             AppError::InvalidSetting(_) => "invalid_setting",
+            AppError::NoProject => "no_project",
+            AppError::Invalid(_) => "invalid",
             AppError::Internal(_) => "internal",
         }
     }

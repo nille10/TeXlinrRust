@@ -1,14 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimale Rechte des Hauptfensters. Kein fs- und kein shell-Zugriff aus dem Frontend; Dateizugriffe laufen ausschließlich über eigene Rust-Kommandos.",
-  "windows": ["main"],
+  "description": "Minimale Rechte des Hauptfensters. Kein fs-, shell- oder Zwischenablage-Zugriff aus dem Frontend; Dateien, Dialoge mit Pfaden und die Zwischenablage laufen ausschließlich über eigene Rust-Kommandos.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "dialog:allow-message",
     "dialog:allow-ask",
-    "dialog:allow-confirm",
-    "clipboard-manager:allow-write-text",
-    "clipboard-manager:allow-read-text"
+    "dialog:allow-confirm"
   ]
 }

@@ -5,6 +5,7 @@
 //! geprüft werden kann. Grundlage ist die Java-Version (siehe `docs/migration-analysis/`).
 
 pub mod error;
+pub mod export;
 pub mod filesystem;
 pub mod formats;
 pub mod images;
@@ -15,5 +16,6 @@ pub mod outline_ops;
 pub mod pdf;
 pub mod project_dir;
 pub mod search;
+pub mod sources_ops;
 
 pub use error::{CoreError, CoreResult};

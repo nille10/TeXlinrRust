@@ -66,6 +66,26 @@ impl AppSettings {
     }
 }
 
+impl AppSettings {
+    /// Setzt `path` an die Spitze der zuletzt geöffneten Projekte (höchstens [`MAX_RECENT`]).
+    pub fn remember_project(&mut self, path: &str) {
+        self.recent_projects.retain(|p| p != path);
+        self.recent_projects.insert(0, path.to_string());
+        self.recent_projects.truncate(MAX_RECENT);
+    }
+
+    /// Übernimmt die Werte, die das Frontend ändern darf. Zuletzt geöffnete Projekte und der
+    /// TeX-Ordner werden nur von Rust gesetzt (Dialog bzw. Öffnen), weil aus dem TeX-Ordner
+    /// Programme gestartet werden.
+    pub fn merge_from_frontend(&self, incoming: AppSettings) -> AppSettings {
+        AppSettings {
+            recent_projects: self.recent_projects.clone(),
+            tex_directory: self.tex_directory.clone(),
+            ..incoming
+        }
+    }
+}
+
 fn is_hex_color(s: &str) -> bool {
     s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
@@ -137,6 +157,31 @@ mod tests {
         assert_eq!(load(dir.path()), AppSettings::default());
         std::fs::write(dir.path().join(FILE_NAME), r#"{"accent": "blau"}"#).unwrap();
         assert_eq!(load(dir.path()), AppSettings::default());
+    }
+
+    #[test]
+    fn recent_projects_are_unique_and_limited() {
+        let mut s = AppSettings::default();
+        for p in ["a", "b", "c", "d", "e", "f", "c"] {
+            s.remember_project(p);
+        }
+        assert_eq!(s.recent_projects, vec!["c", "f", "e", "d", "b"]);
+    }
+
+    #[test]
+    fn frontend_cannot_change_tex_directory_or_recent_projects() {
+        let mut current = AppSettings::default();
+        current.remember_project("/projekt");
+        let incoming = AppSettings {
+            dark_mode: true,
+            tex_directory: Some("/tmp/boese".into()),
+            recent_projects: vec!["/etc".into()],
+            ..Default::default()
+        };
+        let merged = current.merge_from_frontend(incoming);
+        assert!(merged.dark_mode);
+        assert_eq!(merged.tex_directory, None);
+        assert_eq!(merged.recent_projects, vec!["/projekt"]);
     }
 
     #[test]

@@ -302,7 +302,7 @@ pub fn import_file(image_dir: &Path, source: &Path) -> CoreResult<String> {
     )))
 }
 
-fn copy_mtime(from: &Path, to: &Path) {
+pub(crate) fn copy_mtime(from: &Path, to: &Path) {
     if let Ok(md) = fs::metadata(from) {
         let _ = filetime::set_file_mtime(to, filetime::FileTime::from_last_modification_time(&md));
     }
@@ -370,6 +370,56 @@ pub fn delete(project: &mut Project, image_dir: &Path, name: &str) -> CoreResult
     Ok(())
 }
 
+/// Kurzbeschreibung für die Detailansicht (Java: `DetailPanel.describe`), z. B.
+/// „PNG · 640 × 480 px · 12 KB“ oder „PDF · 1,5 MB“.
+pub fn describe(image_dir: &Path, entry: &ImageEntry) -> String {
+    let size = human_size(entry.size);
+    if entry.meta.is_pdf() {
+        return format!("PDF · {size}");
+    }
+    let kind = entry.meta.extension().to_uppercase();
+    match image::image_dimensions(image_dir.join(&entry.meta.file_name)) {
+        Ok((w, h)) => format!("{kind} · {w} × {h} px · {size}"),
+        Err(_) => format!("{kind} · {size}"),
+    }
+}
+
+/// Java: `humanSize` mit deutschem Zahlenformat.
+pub fn human_size(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if bytes < 1024 * 1024 {
+        format!("{:.0} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0)).replace('.', ",")
+    }
+}
+
+/// Verkleinertes Vorschaubild als PNG (für Raster-Bilder; PDFs zeichnet die Oberfläche selbst).
+pub fn thumbnail_png(image_dir: &Path, name: &str, max: u32) -> CoreResult<Vec<u8>> {
+    if !is_plain_file_name(name) {
+        return Err(CoreError::PathOutsideRoot { path: name.into() });
+    }
+    let path = image_dir.join(name);
+    let img = image::open(&path).map_err(|e| CoreError::InvalidData(format!("{name}: {e}")))?;
+    let thumb = if img.width() > max || img.height() > max {
+        img.thumbnail(max, max)
+    } else {
+        img
+    };
+    let mut out = std::io::Cursor::new(Vec::new());
+    thumb
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(|e| CoreError::InvalidData(format!("{name}: {e}")))?;
+    Ok(out.into_inner())
+}
+
+/// Ob eine vorhandene Datei als unveränderte Kopie von `entry` gilt (gleiche Größe und
+/// Änderungszeit, wie in Java).
+pub fn is_unchanged_copy(md: &fs::Metadata, entry: &ImageEntry) -> bool {
+    md.len() == entry.size && modified_millis(md) == entry.last_modified
+}
+
 /// Kopiert die Bilder nach `<ziel>/img/`, unveränderte Dateien werden übersprungen
 /// (Java: `copyImagesTo`, Vergleich über Größe und Änderungszeit).
 pub fn copy_images_to(
@@ -383,7 +433,7 @@ pub fn copy_images_to(
         let source = image_dir.join(&e.meta.file_name);
         let destination = target.join(&e.meta.file_name);
         let current = fs::metadata(&destination)
-            .map(|md| md.len() == e.size && modified_millis(&md) == e.last_modified)
+            .map(|md| is_unchanged_copy(&md, e))
             .unwrap_or(false);
         if !current {
             fs::copy(&source, &destination).map_err(|err| CoreError::io(&destination, err))?;
@@ -396,6 +446,13 @@ pub fn copy_images_to(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn human_sizes_like_java() {
+        assert_eq!(human_size(512), "512 B");
+        assert_eq!(human_size(12 * 1024 + 300), "12 KB");
+        assert_eq!(human_size(1024 * 1024 * 3 / 2), "1,5 MB");
+    }
 
     #[test]
     fn sanitizes_like_java() {

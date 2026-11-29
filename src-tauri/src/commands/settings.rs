@@ -17,6 +17,11 @@ pub fn settings_set(
     state: State<'_, AppState>,
     settings: AppSettings,
 ) -> AppResult<AppSettings> {
+    let settings = state
+        .settings
+        .lock()
+        .expect("settings lock")
+        .merge_from_frontend(settings);
     settings.validate()?;
     settings::save(&state.config_dir, &settings)?;
     apply_window_settings(&app, &settings);

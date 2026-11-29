@@ -101,6 +101,32 @@ pub fn create(
     Ok(paths)
 }
 
+/// „Speichern unter“: legt `<parent>/<name>` an, schreibt den aktuellen Stand hinein und
+/// kopiert die Bilder mit. Build- und Sicherungsordner werden nicht kopiert.
+pub fn save_as(
+    paths: &ProjectPaths,
+    project: &Project,
+    parent: &Path,
+    name: &str,
+    generator: &str,
+) -> CoreResult<ProjectPaths> {
+    let target = create(parent, name, project, generator)?;
+    let source = paths.image_dir();
+    if source.is_dir() {
+        let dest = target.image_dir();
+        for entry in fs::read_dir(&source).map_err(|e| CoreError::io(&source, e))? {
+            let entry = entry.map_err(|e| CoreError::io(&source, e))?;
+            let path = entry.path();
+            if path.is_file() {
+                let to = dest.join(entry.file_name());
+                fs::copy(&path, &to).map_err(|e| CoreError::io(&to, e))?;
+                images::copy_mtime(&path, &to);
+            }
+        }
+    }
+    Ok(target)
+}
+
 pub fn open(paths: &ProjectPaths) -> CoreResult<Project> {
     let file = paths.project_file();
     let text = fs::read_to_string(&file).map_err(|e| CoreError::io(&file, e))?;
@@ -267,6 +293,24 @@ pub fn refresh_images(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn save_as_copies_images_but_not_build_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = Project::new("Arbeit");
+        let paths = create(dir.path(), "Alt", &p, "test").unwrap();
+        fs::write(paths.image_dir().join("a.png"), b"x").unwrap();
+        fs::create_dir_all(paths.build_dir()).unwrap();
+        fs::write(paths.build_dir().join("main.pdf"), b"pdf").unwrap();
+        let copy = save_as(&paths, &p, dir.path(), "Neu", "test").unwrap();
+        assert!(copy.image_dir().join("a.png").is_file());
+        assert!(!copy.build_dir().exists());
+        assert_eq!(open(&copy).unwrap(), open(&paths).unwrap());
+        assert!(matches!(
+            save_as(&paths, &p, dir.path(), "Neu", "test"),
+            Err(CoreError::AlreadyExists { .. })
+        ));
+    }
 
     #[test]
     fn create_save_open_with_backups() {
