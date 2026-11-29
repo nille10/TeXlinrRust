@@ -74,7 +74,7 @@ Java ruft `latexmk`/`pdflatex` über den `PATH` auf und ergänzt unter macOS dre
 ### Oberfläche
 - Einstellungen → **„LaTeX“**: gefundene Distribution, Version, Pfad, Status von latexmk/pdflatex/bibtex, Buttons „Erneut suchen“ und „TeX-Ordner wählen…“.
 - Findet die App nichts, zeigt der Build statt der bisherigen einzeiligen Meldung eine Hilfe mit Links: Windows → MiKTeX, macOS → MacTeX (oder BasicTeX), plus „Erneut suchen“.
-- Optional (Phase D): Prüfung, ob die Pakete der Experten-Vorlage vorhanden sind (`kpsewhich mdframed.sty` usw.), mit verständlicher Meldung statt eines TeX-Logs.
+- Optional, noch nicht umgesetzt: Prüfung, ob die Pakete der Experten-Vorlage vorhanden sind (`kpsewhich mdframed.sty` usw.), mit verständlicher Meldung statt eines TeX-Logs.
 
 ### Tectonic
 Bleibt wie in der Analyse beschrieben eine spätere Option (z. B. als Rückfall, wenn gar kein TeX installiert ist). Kein Wechsel ohne Vergleichstest.
@@ -108,6 +108,19 @@ Bleibt wie in der Analyse beschrieben eine spätere Option (z. B. als Rückfall,
 - Rust hält den Projektzustand, Undo/Redo im Backend.
 - Java-Preferences werden nicht übernommen.
 
-## ADR-005 – Offen: Dokumenttitel der Standard-Vorlage
+## ADR-005 – Dokumenttitel der Standard-Vorlage (angenommen)
 
-In Java kommt `\title{}` der Standard-Vorlage vom unsichtbaren Wurzelknoten, der sich in der Oberfläche nicht ändern lässt (nach „Neu“ heißt er immer „Outliner“). Vorschlag: Der sichtbare Gliederungstitel (Header) und der Wurzeltitel werden zu **einem** Feld „Titel des Dokuments“ zusammengelegt. Beim Import alter Dateien gewinnt der Wurzeltitel, damit die erzeugte `.tex` gleich bleibt.
+In Java kommt `\title{}` der Standard-Vorlage vom unsichtbaren Wurzelknoten, der sich in der Oberfläche nicht ändern lässt (nach „Neu“ heißt er immer „Outliner“). Entscheidung: Der sichtbare Gliederungstitel (Header) und der Wurzeltitel werden zu **einem** Feld „Titel des Dokuments“ zusammengelegt. Beim Import alter Dateien gewinnt der Wurzeltitel, damit die erzeugte `.tex` gleich bleibt.
+
+## ADR-006 – Festlegungen aus Phase D
+
+- **Pfade nur in Rust.** Alle Datei- und Ordnerdialoge öffnet Rust, die Oberfläche bekommt nie einen Pfad zum Schreiben. Die Oberfläche hat keine Rechte für Dateisystem, Shell oder Zwischenablage (`capabilities/default.json`: nur `core:default` und die Rückfragen des Dialog-Plugins). Kopieren läuft über Rust-Befehle; per Drag & Drop abgelegte Dateien merkt sich Rust aus dem Fensterereignis.
+- **Einstellungen:** `settings_set` kann die zuletzt geöffneten Projekte und den TeX-Ordner nicht ändern; den TeX-Ordner setzt nur der Ordnerdialog, nachdem `pdflatex` darin geprüft wurde.
+- **Start:** Das zuletzt geöffnete Projekt wird wieder geöffnet (Java: `tryImportLastEditedFile`); scheitert das, erscheint still die Startseite.
+- **Fenster schließen / Beenden:** Rust hält das Schließen an, die Oberfläche schreibt offene Eingaben und fragt dann über Rust nativ „Speichern / Nicht speichern / Abbrechen“.
+- **Tastatur:** Kürzel, die beim Tippen stören würden (Enter, Entf, ⌘←/→, Kopieren/Ausschneiden/Einfügen von Einträgen), stehen nicht im nativen Menü; sie gelten nur, wenn die Gliederung den Fokus hat. Rückgängig/Wiederholen wirken im Textfeld auf den Text, sonst auf die Gliederung. Strg+W, Strg+Umschalt+R und Strg+Umschalt+Enter bleiben wie in Java an der Strg-Taste, auch unter macOS.
+- **Ziehen in der Gliederung** mit Pointer-Ereignissen statt HTML5-Drag-and-Drop, weil Letzteres unter Windows mit dem Ablegen von Dateien kollidiert.
+- **Notizfeld:** CodeMirror ohne Syntaxhervorhebung (Java hat ein einfaches Textfeld), Zeilenumbruch nur an `\n`, damit `\r` im Inhalt unverändert bleibt.
+- **PDF-Vorschau:** pdf.js mit gebündeltem Worker, ohne `eval`; gerendert werden nur sichtbare Seiten, höchstens 220 dpi wie in Java.
+- **Abbrechen eines Builds** gibt es nur intern (beim Beenden), keinen Knopf: die Java-Version hat keinen.
+

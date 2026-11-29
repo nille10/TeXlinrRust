@@ -17,7 +17,7 @@ export function Button({ variant = "secondary", icon, className = "", children, 
   return (
     <button
       type="button"
-      className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium
         transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40
         ${VARIANTS[variant]} ${className}`}
       {...rest}

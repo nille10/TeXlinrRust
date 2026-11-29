@@ -48,7 +48,7 @@ function Thumb({ img, max, className }: { img: ImageRow; max: number; className:
   if (src) return <img src={src} alt="" draggable={false} className={`${className} object-contain`} />;
   return (
     <div className={`${className} flex items-center justify-center text-[12px] text-faint`}>
-      {failed ? (max > 200 ? "Keine Vorschau verfügbar" : "–") : (max > 200 ? "Lade Vorschau…" : "…")}
+      {failed ? (max > 300 ? "Keine Vorschau verfügbar" : "–") : (max > 300 ? "Lade Vorschau…" : "…")}
     </div>
   );
 }
@@ -290,7 +290,7 @@ export function ImagesView() {
         </div>
 
         {/* Angaben */}
-        <aside className="flex w-[340px] shrink-0 flex-col gap-1.5 overflow-auto rounded-md bg-surface p-3 ring-1 ring-line">
+        <aside className="flex w-[340px] shrink-0 flex-col gap-1.5 overflow-auto [&>*]:shrink-0 rounded-md bg-surface p-3 ring-1 ring-line">
           <div className="flex h-[200px] w-[300px] items-center justify-center self-center rounded-sm bg-surface-2 ring-1 ring-line">
             {current ? <Thumb img={current} max={600} className="h-[200px] w-[300px]" />
               : <span className="text-faint">Bild auswählen</span>}
@@ -302,11 +302,11 @@ export function ImagesView() {
             <Button disabled={!on} onClick={() => void remove()}>Entfernen</Button>
           </div>
           <hr className="my-1 border-line" />
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-1.5">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5">
             <label htmlFor="i-place">Ausrichtung</label>
             <select id="i-place" disabled={!on} value={draft?.placement ?? ""}
               onChange={(e) => void update({ placement: e.target.value })}
-              className="h-7 rounded-md border border-line-strong bg-surface px-1.5 disabled:opacity-45">
+              className="h-7 min-w-0 rounded-md border border-line-strong bg-surface px-1.5 disabled:opacity-45">
               {placements.map((p) => <option key={p.name} value={p.name}>{p.label}</option>)}
             </select>
             <label htmlFor="i-width">Breite</label>
@@ -325,10 +325,10 @@ export function ImagesView() {
             <label htmlFor="i-caption" className="self-start pt-1">Beschriftung</label>
             <textarea id="i-caption" rows={3} disabled={!on} value={draft?.caption ?? ""}
               onChange={(e) => void update({ caption: e.target.value })}
-              className="resize-y rounded-md border border-line-strong bg-surface px-2 py-1 outline-none focus:border-accent
+              className="min-w-0 resize-y rounded-md border border-line-strong bg-surface px-2 py-1 outline-none focus:border-accent
                 disabled:opacity-45" />
             <label htmlFor="i-label">Label</label>
-            <div className="flex gap-1.5">
+            <div className="flex min-w-0 gap-1.5">
               <input id="i-label" disabled={!on} value={draft?.label ?? ""} aria-invalid={labelError !== null}
                 onChange={(e) => void update({ label: e.target.value })}
                 className={`h-7 min-w-0 flex-1 rounded-md border bg-surface px-2 font-mono text-[12.5px] outline-none

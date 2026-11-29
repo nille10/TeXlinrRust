@@ -201,8 +201,8 @@ export function SourcesView() {
           </div>
 
           <div className="flex min-h-0 flex-[3] flex-col gap-1.5 px-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">Vorschau der .bib-Datei</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-semibold">Vorschau der .bib-Datei</span>
               <div className="flex gap-1.5">
                 <Button onClick={() => void ipc.sourcesCopyBib().catch((e) => reportError(e))}>Kopieren</Button>
                 <Button onClick={() => void ipc.sourcesSaveBib().catch((e) => reportError(e, "Speichern fehlgeschlagen"))}>
