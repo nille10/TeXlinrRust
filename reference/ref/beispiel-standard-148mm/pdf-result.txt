@@ -1,0 +1,3 @@
+FEHLER
+./main.tex:20: Undefined control sequence.
+./main.tex:20:  ==> Fatal error occurred, no output PDF file produced!

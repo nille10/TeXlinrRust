@@ -144,6 +144,8 @@ Beide Vorlagen mit Beispielprojekt über Tectonic bauen, mit pdfLaTeX-Referenz v
 
 ## 7. Abnahme-Checkliste (Migration ist erst fertig, wenn alles abgehakt ist)
 
+Die Punkte werden mit `docs/ABNAHME.md` unter Windows und macOS manuell abgehakt; dort steht auch, was die automatischen Tests (Phase E) bereits abdecken.
+
 - [ ] Gliederung: Root-/Geschwister-/Untereintrag, Umbenennen (Doppelklick, CmdOrCtrl+Enter), Löschen (Entf/Rücktaste, Mehrfach), Promote/Demote, Drag & Drop, Cut/Copy/Paste mit Spalten, Auf/Zu (einzeln, alle, Toggle), max. 3 Ebenen mit Meldungen, Undo/Redo für alle bisherigen Commands, Hover, Notiz-Symbol
 - [ ] Spalten: Checkbox/Text, hinzufügen, umbenennen, entfernen, Werte speichern/laden, Löschbereinigung
 - [ ] Notizen: Live-Speichern, Vervollständigung `\cite:`, `\fig:`, Kürzel, Strg+Leertaste
@@ -158,5 +160,5 @@ Beide Vorlagen mit Beispielprojekt über Tectonic bauen, mit pdfLaTeX-Referenz v
 - [ ] Einstellungen: Dark Mode, Vollbild, Auswahl nach Löschen, Notiz-Icon, 3 Akzentfarben + Reset
 - [ ] Hilfe: Handbuch-Link
 - [ ] Alle Tastenkürzel laut `PROJECT_ANALYSIS.md` 4.12 (nach Entscheidung E3)
-- [ ] Golden-Master: alle Referenzprojekte `.tex`/`.bib` byte-gleich
+- [x] Golden-Master: alle Referenzprojekte `.tex`/`.bib` byte-gleich (`tests/golden.rs`; PDF-Build und -Text zusätzlich in `tests/tex_build.rs`)
 - [ ] Builds: Windows x64 MSI/EXE, macOS arm64 .app/.dmg (signiert/notarisiert für Release)

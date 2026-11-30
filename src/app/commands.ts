@@ -135,13 +135,25 @@ export function commandForKey(e: KeyboardEvent, mac: boolean = isMac()): string 
   return null;
 }
 
-/** Globaler Tastatur-Handler. */
-export function handleGlobalKey(e: KeyboardEvent): void {
-  if (e.defaultPrevented) return;
-  if (document.querySelector("dialog[open]")) return;
-  const id = commandForKey(e);
-  if (!id) return;
-  // In Textfeldern gehören Rückgängig/Wiederholen dem Feld (siehe HANDLERS).
-  e.preventDefault();
-  runCommand(id, "key");
+/** Neuladen der Webansicht (F5, Strg/Cmd+R) – in der fertigen App nie gewollt. */
+function isReload(e: KeyboardEvent): boolean {
+  return e.key === "F5" || ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "r");
+}
+
+/**
+ * Globaler Tastatur-Handler. Er verhindert auch das Neuladen der Webansicht; das geschieht hier
+ * und nicht in einem eigenen Listener, weil dessen `preventDefault()` sonst F5 (Build)
+ * verschlucken würde.
+ */
+export function handleGlobalKey(e: KeyboardEvent, blockReload: boolean = import.meta.env.PROD): void {
+  if (!e.defaultPrevented && !document.querySelector("dialog[open]")) {
+    const id = commandForKey(e);
+    if (id) {
+      // In Textfeldern gehören Rückgängig/Wiederholen dem Feld (siehe HANDLERS).
+      e.preventDefault();
+      runCommand(id, "key");
+      return;
+    }
+  }
+  if (blockReload && isReload(e)) e.preventDefault();
 }

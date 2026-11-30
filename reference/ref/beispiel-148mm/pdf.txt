@@ -1,0 +1,425 @@
+                     Technik
+                     Elektrotechnik und Info
+
+
+
+
+ Entwicklung eines
+   Outliners für
+wissenschaftliches
+Arbeiten mit LaTeX
+
+
+ Bachelorarbeit
+
+     Vorgelegt von
+                              2
+
+
+
+
+ Maximilian Mustermann
+
+     Erika Musterfrau
+
+
+
+
+Musterstadt, 1. Januar 2026
+
+
+
+
+       Betreut von
+
+  Prof. Dr. Anna Beispiel
+
+   M. Sc. Jonas Muster
+Inhaltsverzeichnis
+1 Hinweise zum Beispielprojekt                             1
+2 Einleitung                                               2
+  2.1   Motivation . . . . . . . . . . . . . . . . .       2
+  2.2   Zielsetzung      . . . . . . . . . . . . . . . .   2
+  2.3   Aufbau der Arbeit        . . . . . . . . . . . .   2
+
+
+3 Grundlagen                                               3
+  3.1   LaTeX und BibTeX . . . . . . . . . . . .           3
+  3.2   Gliederungseditoren . . . . . . . . . . . .        3
+  3.3   Entwurfsmuster . . . . . . . . . . . . . .         3
+        3.3.1   Model-View-Controller . . . . . .          4
+        3.3.2   Beobachter       . . . . . . . . . . . .   4
+
+
+4 Konzept und Umsetzung                                    4
+  4.1   Architektur      . . . . . . . . . . . . . . . .   4
+  4.2   Oberäche mit Java Swing . . . . . . . .           4
+  4.3   Export nach LaTeX . . . . . . . . . . . .          5
+        4.3.1   Abbildungen . . . . . . . . . . . .        5
+        4.3.2   Zitate     . . . . . . . . . . . . . . .   5
+        4.3.3   Formalitäten       . . . . . . . . . . .   6
+
+
+5 Auswertung                                               6
+  5.1   Messaufbau       . . . . . . . . . . . . . . . .   6
+  5.2   Ergebnisse . . . . . . . . . . . . . . . . .       7
+  5.3   Diskussion . . . . . . . . . . . . . . . . .       8
+
+
+6 Fazit und Ausblick                                       8
+  6.1   Fazit . . . . . . . . . . . . . . . . . . . .      8
+  6.2   Ausblick . . . . . . . . . . . . . . . . . .       8
+INHALTSVERZEICHNIS   2
+
+
+
+
+Literatur            8
+1. Hinweise zum Beispielprojekt                       1
+
+
+
+
+1 Hinweise zum Beispielprojekt
+Dieses Beispielprojekt zeigt, was TeXlinr kann. Es ist
+eine kleine Bachelorarbeit über den Outliner selbst, je-
+der Eintrag der Gliederung nutzt dabei eine andere
+Funktion. Diesen Abschnitt kannst du später löschen.
+
+
+    Gliederung: Einträge bis zur dritten Ebene, die
+     Spalten rechts im Baum (hier Erledigt und Sta-
+     tus) werden mitgespeichert.
+
+
+    Notizen sind LaTeX: Alles, was du hier schreibst,
+     landet unverändert im Dokument. Sonderzeichen
+     wie Prozent oder Unterstrich schreibst du deshalb
+     mit Backslash.
+
+
+    Abbildungen: Lege die Bilder logo.png, architektur.png,
+     messaufbau.png und ergebnis.png in den Ord-
+     ner img. Mit \fig:label fügst du sie ein, siehe
+     Abschnitt Export nach LaTeX.
+
+
+    Quellen: Im Bereich Quellen stehen Beispiele
+     für alle Quellenarten. Zitiert wird mit \cite:schluessel.
+
+
+    Formalitäten: Vorlage, Titelseite, Autoren, Be-
+     treuer, Logo und Seitenformat.
+
+
+    Bedienung: F5 baut das PDF, Shift+Shift ö-
+     net die Suche, beim Tippen von \ hilft die Ver-
+     vollständigung.
+2. Einleitung                                          2
+
+
+
+
+2 Einleitung
+2.1 Motivation
+Wissenschaftliche Arbeiten werden in den Natur- und
+                                     A
+Ingenieurwissenschaften häug mit L TEX gesetzt [11].
+Der Satzsystem-Kern geht auf TEX zurück [9] und trennt
+konsequent Inhalt und Gestaltung. Bei langen Doku-
+menten geht jedoch schnell der Überblick verloren: Der
+Quelltext ist unübersichtlich, und Umgestaltungen der
+Gliederung sind mühsam.
+   Gliederungseditoren wie WorkFlowy [3] oder Om-
+niOutliner [2] lösen dieses Problem für Notizen, erzeu-
+                A
+gen aber kein L TEX-Dokument.
+
+
+
+2.2 Zielsetzung
+Ziel dieser Arbeit ist ein Werkzeug, das beides verbin-
+det. Es soll
+
+
+   1. eine Gliederung per Drag and Drop bearbeitbar
+      machen,
+
+
+   2. Abbildungen und Quellen komfortabel verwalten
+      und
+
+
+   3. per Knopfdruck ein fertiges PDF mit der lokal
+      installierten TEX-Distribution erzeugen.
+
+
+
+2.3 Aufbau der Arbeit
+Kapitel 2 stellt die Grundlagen vor, Kapitel 3 beschreibt
+Konzept und Umsetzung. In Kapitel 4 folgt eine kleine
+3. Grundlagen                                          3
+
+
+
+
+Auswertung, Kapitel 5 fasst die Ergebnisse zusammen.
+
+
+
+
+3 Grundlagen
+3.1 LaTeX und BibTeX
+     A
+Das L TEX-Projekt [14] stellt die Makros und die Do-
+kumentation bereit. Das Literaturverzeichnis wird mit
+BibTeX aus einer Datei mit der Endung .bib erzeugt.
+Unter Windows bringt MiKTeX [1] beides mit, es muss
+nichts weiter installiert werden.
+   Ein verwandter Gedanke ist das Literate Program-
+ming, bei dem Text und Quelltext in einem Dokument
+stehen [8].
+
+
+
+3.2 Gliederungseditoren
+Ein Gliederungseditor zeigt ein Dokument als Baum
+aus Überschriften. Einträge lassen sich verschieben, ein-
+und ausrücken und zuklappen. TeXlinr überträgt diese
+Idee auf wissenschaftliche Texte: Die ersten drei Ebe-
+nen werden zu \section, \subsection und \subsubsection.
+
+
+
+3.3 Entwurfsmuster
+Die Anwendung ist nach bewährten Mustern aufge-
+baut [7, 6]. Zwei davon sind besonders wichtig.
+4. Konzept und Umsetzung                             4
+
+
+
+
+3.3.1    Model-View-Controller
+
+Das Muster trennt Daten, Darstellung und Steuerung [10].
+In TeXlinr halten die Modellklassen die Gliederung und
+die Einstellungen, die Oberäche zeigt sie nur an.
+
+
+3.3.2    Beobachter
+
+Änderungen im Modell melden sich bei interessierten
+Klassen an, ohne dass das Modell sie kennen muss [7].
+So markiert zum Beispiel jede Änderung der Formali-
+täten das Projekt als ungespeichert.
+
+
+
+
+4 Konzept und Umsetzung
+4.1 Architektur
+Abbildung 1 zeigt den Aufbau: Die Gliederung und die
+                                       A
+Notizen werden beim Bauen in ein L TEX-Dokument
+umgewandelt, das TEX anschlieÿend in ein PDF über-
+setzt.
+   Die Vorschau zeigt das Ergebnis dauerhaft neben
+der Gliederung an.
+
+
+
+4.2 Oberäche mit Java Swing
+Die Oberäche besteht aus Java Swing [13]. Für das
+moderne Erscheinungsbild sorgt FlatLaf [5].
+4.3   Export nach LaTeX                              5
+
+
+
+
+Abbildung 1: Architektur des Systems mit Rust & Tau-
+ri
+
+
+
+4.3 Export nach LaTeX
+Beim Export werden alle Einträge in der Reihenfolge
+der Gliederung geschrieben. Drei Kürzel erleichtern das
+Arbeiten.
+
+
+4.3.1   Abbildungen
+
+Ein Kürzel wie  \fig:messaufbau wird beim Export
+durch die fertige figure-Umgebung mit Breite, Be-
+schriftung und Label ersetzt. Der Text in der Gliede-
+rung bleibt dabei unverändert. Im Dokument verweist
+man mit \ref darauf, wie in Abbildung 1.
+
+
+4.3.2   Zitate
+
+Mit \cite:Gamma1995 entsteht ein Verweis auf die Quel-
+le, mehrere Quellen trennt man mit Komma: \cite:Gamma1995,Fowle
+5. Auswertung                                        6
+
+
+
+
+Das Literaturverzeichnis am Ende enthält alle zitierten
+Quellen.
+   Auch Quellen anderer Arten lassen sich zitieren, et-
+wa eine Abschlussarbeit [4] oder ein technischer Be-
+richt [12].
+
+
+4.3.3    Formalitäten
+
+Titelseite, Autoren, Betreuer, Logo, Seitenbreite, Sei-
+tenumbrüche und Seitenzahlen stehen im Bereich For-
+malitäten und werden mit dem Projekt gespeichert.
+Das Logo wählt man über das Label eines Bildes, hier
+fig:logo.
+
+
+5 Auswertung
+5.1 Messaufbau
+Gemessen wurde die Dauer eines Builds für Dokumente
+unterschiedlicher Länge. Der Aufbau ist in Abbildung 2
+dargestellt.
+
+
+
+
+           Abbildung 2: Messaufbau im Labor
+5.2   Ergebnisse                                    7
+
+
+
+
+5.2 Ergebnisse
+Tabelle 1 fasst die Messungen zusammen (Beispielwer-
+te, nicht real gemessen). Die mittlere Dauer berechnet
+sich aus
+                              n
+                          1X
+                     t̄ =       ti .
+                          n i=1
+
+
+Tabelle 1: Dauer eines Builds nach Dokumentlänge
+(Beispielwerte)
+
+
+           Dokument     Seiten     Dauer in s
+           kurz               5           1,2
+           mittel            40           2,8
+           lang             150           7,5
+5.3   Diskussion                                   8
+
+
+
+
+5.3 Diskussion
+Die Dauer wächst etwa linear mit der Seitenzahl. Bei
+langen Dokumenten fällt der zweite TEX-Lauf für das
+Literaturverzeichnis ins Gewicht; er wird nur ausge-
+führt, wenn Quellen zitiert werden.
+
+
+
+
+6 Fazit und Ausblick
+6.1 Fazit
+TeXlinr verbindet die Übersicht eines Gliederungsedi-
+                          A
+tors mit der Qualität von L TEX. Die Arbeit am Text,
+an den Abbildungen und an den Quellen ndet in ei-
+nem Programm statt.
+
+
+
+6.2 Ausblick
+Denkbar sind der Import vorhandener .bib-Dateien so-
+wie Textvorschläge durch Sprachmodelle auf Basis der
+Transformer-Architektur [15].
+
+
+
+
+Literatur
+ [1] MiKTeX. https://miktex.org/. Abgerufen am:
+      15.11.2026; TeX-Distribution für Windows, ma-
+      cOS und Linux.
+
+
+ [2] OmniOutliner.     https://www.omnigroup.com/
+      omnioutliner/. Abgerufen am: 15.11.2026.
+LITERATUR                                            9
+
+
+
+
+ [3] Workowy.    https://workflowy.com/.     Abgeru-
+    fen am: 15.11.2026.
+
+
+ [4] Berta Beispiel. Konzeption eines werkzeugs zur li-
+    teraturverwaltung (ktives beispiel). Bachelorar-
+    beit, Hochschule Musterstadt, Musterstadt, 2025.
+
+
+ [5] FormDev Software GmbH. FlatLaf  at look and
+    feel.   https://www.formdev.com/flatlaf/. Ab-
+    gerufen am: 15.11.2026.
+
+
+ [6] Martin Fowler. Patterns of Enterprise Application
+    Architecture. Addison-Wesley, Boston, MA, 2002.
+
+ [7] Erich Gamma, Richard Helm, Ralph Johnson, and
+    John Vlissides. Design Patterns: Elements of Reu-
+    sable Object-Oriented Software. Addison-Wesley,
+    Reading, MA, 1995.
+
+
+ [8] Donald E. Knuth.     Literate programming.    The
+    Computer Journal, 27(2):97111, 1984.
+
+ [9] Donald E. Knuth. The TeXbook. Addison-Wesley,
+    Reading, MA, 1984.
+
+
+[10] Glenn E. Krasner and Stephen T. Pope.           A
+    cookbook for using the model-view-controller user
+    interface paradigm in smalltalk-80.     Journal of
+    Object-Oriented Programming, 1(3):2649, 1988.
+
+[11] Leslie Lamport. LaTeX: A Document Preparation
+    System. Addison-Wesley, Reading, MA, 2 edition,
+    1994.
+LITERATUR                                            10
+
+
+
+
+[12] Musterinstitut für Dokumentation. Wissenschaft-
+    liches schreiben mit werkzeugunterstützung (kti-
+    ves beispiel). Technical Report TR-2024-07, Mus-
+    terinstitut für Dokumentation, Musterstadt, 2024.
+
+
+[13] Oracle   Corporation.     Creating   a   GUI   with
+    Swing.    https://docs.oracle.com/javase/
+    tutorial/uiswing/. Abgerufen am: 15.11.2026.
+[14] The LaTeX Project. LaTeX  a document prepara-
+    tion system. https://www.latex-project.org/.
+    Abgerufen am: 15.11.2026.
+
+
+[15] Ashish Vaswani, Noam Shazeer, Niki Parmar, Ja-
+    kob Uszkoreit, Llion Jones, Aidan N. Gomez, Lu-
+    kasz Kaiser, and Illia Polosukhin. Attention is all
+    you need. In Advances in Neural Information Pro-
+    cessing Systems 30 (NIPS 2017), pages 59986008.
+    Curran Associates, 2017.
+

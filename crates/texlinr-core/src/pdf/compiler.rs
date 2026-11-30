@@ -124,27 +124,49 @@ fn build(
 ) -> Option<bool> {
     if tex.latexmk.works {
         let exe = tex.latexmk.path.clone()?;
-        return Some(
-            run(
-                &exe,
-                &[
-                    "-pdf",
-                    "-interaction=nonstopmode",
-                    "-halt-on-error",
-                    "-file-line-error",
-                    "-synctex=1",
-                    name,
-                ],
-                opts,
-                log,
-            ) == Some(0),
-        );
+        let args = latexmk_args(tex, name);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        return Some(run(&exe, &args, opts, log) == Some(0));
     }
     if tex.pdflatex.works {
         log.push("[latexmk nicht gefunden, verwende pdflatex]\n");
         return Some(run_manually(dir, name, base, tex, opts, log));
     }
     None
+}
+
+const LATEX_OPTIONS: [&str; 4] = [
+    "-interaction=nonstopmode",
+    "-halt-on-error",
+    "-file-line-error",
+    "-synctex=1",
+];
+
+/// MiKTeX installiert fehlende Pakete mit `--enable-installer` ohne Rückfrage nach (sofern das
+/// in MiKTeX nicht verboten ist). Ohne die Option erschiene ein Dialog oder der Build bräche ab.
+fn is_miktex(tex: &TexInstallation) -> bool {
+    tex.distribution == "MiKTeX"
+}
+
+fn pdflatex_args(tex: &TexInstallation, name: &str) -> Vec<String> {
+    let mut args: Vec<String> = Vec::new();
+    if is_miktex(tex) {
+        args.push("--enable-installer".into());
+    }
+    args.extend(LATEX_OPTIONS.iter().map(|s| s.to_string()));
+    args.push(name.into());
+    args
+}
+
+fn latexmk_args(tex: &TexInstallation, name: &str) -> Vec<String> {
+    let mut args = vec!["-pdf".to_string()];
+    if is_miktex(tex) {
+        // latexmk ruft pdflatex selbst auf; `%O` sind die Optionen unten, `%S` die Datei.
+        args.push("-pdflatex=pdflatex --enable-installer %O %S".into());
+    }
+    args.extend(LATEX_OPTIONS.iter().map(|s| s.to_string()));
+    args.push(name.into());
+    args
 }
 
 fn run_manually(
@@ -158,13 +180,8 @@ fn run_manually(
     let Some(pdflatex) = tex.pdflatex.path.clone() else {
         return false;
     };
-    let latex = [
-        "-interaction=nonstopmode",
-        "-halt-on-error",
-        "-file-line-error",
-        "-synctex=1",
-        name,
-    ];
+    let latex = pdflatex_args(tex, name);
+    let latex: Vec<&str> = latex.iter().map(String::as_str).collect();
     if run(&pdflatex, &latex, opts, log) != Some(0) {
         return false;
     }
@@ -286,6 +303,34 @@ mod tests {
                 "! Undefined control sequence.".to_string(),
                 "./main.tex:12: Missing $ inserted.".to_string()
             ]
+        );
+    }
+
+    #[test]
+    fn miktex_installs_missing_packages() {
+        let mut tex = TexInstallation {
+            distribution: "TeX Live".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            pdflatex_args(&tex, "main.tex"),
+            [
+                "-interaction=nonstopmode",
+                "-halt-on-error",
+                "-file-line-error",
+                "-synctex=1",
+                "main.tex"
+            ]
+        );
+        assert_eq!(latexmk_args(&tex, "main.tex")[0], "-pdf");
+        assert_eq!(latexmk_args(&tex, "main.tex").len(), 6);
+
+        tex.distribution = "MiKTeX".into();
+        assert_eq!(pdflatex_args(&tex, "main.tex")[0], "--enable-installer");
+        assert_eq!(pdflatex_args(&tex, "main.tex").len(), 6);
+        assert_eq!(
+            latexmk_args(&tex, "main.tex")[..2],
+            ["-pdf", "-pdflatex=pdflatex --enable-installer %O %S"]
         );
     }
 

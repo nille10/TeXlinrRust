@@ -6,17 +6,12 @@ import "./styles/index.css";
 
 installGlobalErrorHandlers();
 
-// Desktop-Verhalten im Release-Build: kein Browser-Kontextmenü, kein Neuladen per Strg+R
-// (F5 baut das PDF, siehe app/commands.ts).
+// Desktop-Verhalten im Release-Build: kein Browser-Kontextmenü. Neuladen per F5 oder Strg+R
+// verhindert der globale Tastatur-Handler (F5 baut das PDF, siehe app/commands.ts).
 if (import.meta.env.PROD) {
   window.addEventListener("contextmenu", (e) => {
     const target = e.target as HTMLElement;
     if (!target.closest("input, textarea, [contenteditable='true']")) e.preventDefault();
-  });
-  window.addEventListener("keydown", (e) => {
-    const reload = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "r";
-    if (reload) e.preventDefault();
-    if (e.key === "F5") e.preventDefault();
   });
 }
 

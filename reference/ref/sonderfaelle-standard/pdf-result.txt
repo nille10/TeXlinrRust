@@ -1,0 +1,3 @@
+FEHLER
+./main.tex:16: Misplaced alignment tab character &.
+./main.tex:16:  ==> Fatal error occurred, no output PDF file produced!

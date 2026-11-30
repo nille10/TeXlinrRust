@@ -1,0 +1,351 @@
+                       Technik
+                       Elektrotechnik und Informatik
+
+
+
+
+   Entwicklung eines Outliners für
+wissenschaftliches Arbeiten mit LaTeX
+
+
+           Bachelorarbeit
+
+                 Vorgelegt von
+
+            Maximilian Mustermann
+
+                Erika Musterfrau
+
+
+
+
+           Musterstadt, 1. Januar 2026
+
+
+
+
+                  Betreut von
+
+             Prof. Dr. Anna Beispiel
+
+              M. Sc. Jonas Muster
+Inhaltsverzeichnis
+1 Hinweise zum Beispielprojekt                                                               1
+2 Einleitung                                                                                 1
+  2.1   Motivation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       1
+  2.2   Zielsetzung      . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   1
+  2.3   Aufbau der Arbeit        . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   2
+
+
+3 Grundlagen                                                                                 2
+  3.1   LaTeX und BibTeX . . . . . . . . . . . . . . . . . . . . . . . . . . . . .           2
+  3.2   Gliederungseditoren . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        2
+  3.3   Entwurfsmuster . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .         2
+        3.3.1   Model-View-Controller . . . . . . . . . . . . . . . . . . . . . . .          2
+        3.3.2   Beobachter       . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   2
+
+
+4 Konzept und Umsetzung                                                                      2
+  4.1   Architektur      . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   2
+  4.2   Oberäche mit Java Swing . . . . . . . . . . . . . . . . . . . . . . . . .           3
+  4.3   Export nach LaTeX . . . . . . . . . . . . . . . . . . . . . . . . . . . . .          3
+        4.3.1   Abbildungen . . . . . . . . . . . . . . . . . . . . . . . . . . . . .        3
+        4.3.2   Zitate     . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   3
+        4.3.3   Formalitäten       . . . . . . . . . . . . . . . . . . . . . . . . . . . .   3
+
+
+5 Auswertung                                                                                 4
+  5.1   Messaufbau       . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+  5.2   Ergebnisse . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       4
+  5.3   Diskussion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       4
+
+
+6 Fazit und Ausblick                                                                         4
+  6.1   Fazit . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .      4
+  6.2   Ausblick . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .       5
+
+
+Literatur                                                                                    5
+1. Hinweise zum Beispielprojekt                                                     1
+
+
+
+
+1 Hinweise zum Beispielprojekt
+Dieses Beispielprojekt zeigt, was TeXlinr kann. Es ist eine kleine Bachelorarbeit über
+den Outliner selbst, jeder Eintrag der Gliederung nutzt dabei eine andere Funktion.
+Diesen Abschnitt kannst du später löschen.
+
+
+    Gliederung: Einträge bis zur dritten Ebene, die Spalten rechts im Baum (hier
+     Erledigt und Status) werden mitgespeichert.
+
+
+    Notizen sind LaTeX: Alles, was du hier schreibst, landet unverändert im
+     Dokument. Sonderzeichen wie Prozent oder Unterstrich schreibst du deshalb
+     mit Backslash.
+
+
+    Abbildungen: Lege die Bilder logo.png, architektur.png, messaufbau.png
+     und ergebnis.png in den Ordner img. Mit \fig:label fügst du sie ein, siehe
+     Abschnitt Export nach LaTeX.
+
+
+    Quellen: Im Bereich Quellen stehen Beispiele für alle Quellenarten. Zitiert
+     wird mit \cite:schluessel.
+
+
+    Formalitäten: Vorlage, Titelseite, Autoren, Betreuer, Logo und Seitenformat.
+
+    Bedienung: F5 baut das PDF, Shift+Shift önet die Suche, beim Tippen von
+     \ hilft die Vervollständigung.
+
+
+2 Einleitung
+2.1 Motivation
+Wissenschaftliche Arbeiten werden in den Natur- und Ingenieurwissenschaften häu-
+        A
+g mit L TEX gesetzt [11]. Der Satzsystem-Kern geht auf TEX zurück [9] und trennt
+konsequent Inhalt und Gestaltung. Bei langen Dokumenten geht jedoch schnell der
+Überblick verloren: Der Quelltext ist unübersichtlich, und Umgestaltungen der Glie-
+derung sind mühsam.
+   Gliederungseditoren wie WorkFlowy [3] oder OmniOutliner [2] lösen dieses Pro-
+                                       A
+blem für Notizen, erzeugen aber kein L TEX-Dokument.
+
+
+
+2.2 Zielsetzung
+Ziel dieser Arbeit ist ein Werkzeug, das beides verbindet. Es soll
+
+
+  1. eine Gliederung per Drag and Drop bearbeitbar machen,
+
+
+  2. Abbildungen und Quellen komfortabel verwalten und
+
+
+  3. per Knopfdruck ein fertiges PDF mit der lokal installierten TEX-Distribution
+     erzeugen.
+2.3    Aufbau der Arbeit                                                            2
+
+
+
+
+2.3 Aufbau der Arbeit
+Kapitel 2 stellt die Grundlagen vor, Kapitel 3 beschreibt Konzept und Umsetzung. In
+Kapitel 4 folgt eine kleine Auswertung, Kapitel 5 fasst die Ergebnisse zusammen.
+
+
+
+
+3 Grundlagen
+3.1 LaTeX und BibTeX
+       A
+Das L TEX-Projekt [14] stellt die Makros und die Dokumentation bereit. Das Litera-
+turverzeichnis wird mit BibTeX aus einer Datei mit der Endung .bib erzeugt. Unter
+Windows bringt MiKTeX [1] beides mit, es muss nichts weiter installiert werden.
+      Ein verwandter Gedanke ist das Literate Programming, bei dem Text und Quelltext
+in einem Dokument stehen [8].
+
+
+
+3.2 Gliederungseditoren
+Ein Gliederungseditor zeigt ein Dokument als Baum aus Überschriften. Einträge lassen
+sich verschieben, ein- und ausrücken und zuklappen. TeXlinr überträgt diese Idee auf
+wissenschaftliche Texte: Die ersten drei Ebenen werden zu \section, \subsection
+und \subsubsection.
+
+
+
+3.3 Entwurfsmuster
+Die Anwendung ist nach bewährten Mustern aufgebaut [7, 6]. Zwei davon sind beson-
+ders wichtig.
+
+
+3.3.1      Model-View-Controller
+
+Das Muster trennt Daten, Darstellung und Steuerung [10]. In TeXlinr halten die Mo-
+dellklassen die Gliederung und die Einstellungen, die Oberäche zeigt sie nur an.
+
+
+3.3.2      Beobachter
+
+Änderungen im Modell melden sich bei interessierten Klassen an, ohne dass das Modell
+sie kennen muss [7]. So markiert zum Beispiel jede Änderung der Formalitäten das
+Projekt als ungespeichert.
+
+
+
+
+4 Konzept und Umsetzung
+4.1 Architektur
+Abbildung 1 zeigt den Aufbau: Die Gliederung und die Notizen werden beim Bauen
+           A
+in ein L TEX-Dokument umgewandelt, das TEX anschlieÿend in ein PDF übersetzt.
+      Die Vorschau zeigt das Ergebnis dauerhaft neben der Gliederung an.
+4.2    Oberäche mit Java Swing                                                        3
+
+
+
+
+                Abbildung 1: Architektur des Systems mit Rust & Tauri
+
+
+
+4.2 Oberäche mit Java Swing
+Die Oberäche besteht aus Java Swing [13]. Für das moderne Erscheinungsbild sorgt
+FlatLaf [5].
+
+
+
+4.3 Export nach LaTeX
+Beim Export werden alle Einträge in der Reihenfolge der Gliederung geschrieben. Drei
+Kürzel erleichtern das Arbeiten.
+
+
+4.3.1     Abbildungen
+
+Ein Kürzel wie \fig:messaufbau wird beim Export durch die fertige figure-Umgebung
+mit Breite, Beschriftung und Label ersetzt. Der Text in der Gliederung bleibt dabei
+unverändert. Im Dokument verweist man mit \ref darauf, wie in Abbildung 1.
+
+
+4.3.2     Zitate
+
+Mit \cite:Gamma1995 entsteht ein Verweis auf die Quelle, mehrere Quellen trennt
+man mit Komma: \cite:Gamma1995,Fowler2002. Das Literaturverzeichnis am Ende
+enthält alle zitierten Quellen.
+      Auch Quellen anderer Arten lassen sich zitieren, etwa eine Abschlussarbeit [4] oder
+ein technischer Bericht [12].
+
+
+4.3.3     Formalitäten
+
+Titelseite, Autoren, Betreuer, Logo, Seitenbreite, Seitenumbrüche und Seitenzahlen
+stehen im Bereich Formalitäten und werden mit dem Projekt gespeichert. Das Logo
+wählt man über das Label eines Bildes, hier fig:logo.
+5. Auswertung                                                                     4
+
+
+
+
+5 Auswertung
+5.1 Messaufbau
+Gemessen wurde die Dauer eines Builds für Dokumente unterschiedlicher Länge. Der
+Aufbau ist in Abbildung 2 dargestellt.
+
+
+
+
+                        Abbildung 2: Messaufbau im Labor
+
+
+
+5.2 Ergebnisse
+Tabelle 1 fasst die Messungen zusammen (Beispielwerte, nicht real gemessen). Die
+mittlere Dauer berechnet sich aus
+                                             n
+                                         1X
+                                    t̄ =       ti .
+                                         n i=1
+
+         Tabelle 1: Dauer eines Builds nach Dokumentlänge (Beispielwerte)
+
+
+                          Dokument       Seiten   Dauer in s
+                          kurz               5           1,2
+                          mittel            40           2,8
+                          lang             150           7,5
+
+
+
+
+5.3 Diskussion
+Die Dauer wächst etwa linear mit der Seitenzahl. Bei langen Dokumenten fällt der
+zweite TEX-Lauf für das Literaturverzeichnis ins Gewicht; er wird nur ausgeführt,
+wenn Quellen zitiert werden.
+
+
+
+
+6 Fazit und Ausblick
+6.1 Fazit
+                                                                              A
+TeXlinr verbindet die Übersicht eines Gliederungseditors mit der Qualität von L TEX.
+Die Arbeit am Text, an den Abbildungen und an den Quellen ndet in einem Pro-
+6.2   Ausblick                                                                     5
+
+
+
+
+gramm statt.
+
+
+
+6.2 Ausblick
+Denkbar sind der Import vorhandener .bib-Dateien sowie Textvorschläge durch Sprach-
+modelle auf Basis der Transformer-Architektur [15].
+
+
+
+
+Literatur
+ [1] MiKTeX.     https://miktex.org/. Abgerufen am: 15.11.2026; TeX-Distribution
+      für Windows, macOS und Linux.
+
+
+ [2] OmniOutliner.    https://www.omnigroup.com/omnioutliner/. Abgerufen am:
+      15.11.2026.
+
+
+ [3] Workowy. https://workflowy.com/. Abgerufen am: 15.11.2026.
+
+
+ [4] Berta Beispiel. Konzeption eines werkzeugs zur literaturverwaltung (ktives bei-
+      spiel). Bachelorarbeit, Hochschule Musterstadt, Musterstadt, 2025.
+
+
+ [5] FormDev Software GmbH. FlatLaf  at look and feel. https://www.formdev.
+      com/flatlaf/. Abgerufen am: 15.11.2026.
+ [6] Martin Fowler. Patterns of Enterprise Application Architecture. Addison-Wesley,
+      Boston, MA, 2002.
+LITERATUR                                                                          6
+
+
+
+
+ [7] Erich Gamma, Richard Helm, Ralph Johnson, and John Vlissides.       Design Pat-
+    terns: Elements of Reusable Object-Oriented Software. Addison-Wesley, Reading,
+    MA, 1995.
+
+
+ [8] Donald E. Knuth. Literate programming. The Computer Journal, 27(2):97111,
+    1984.
+
+
+ [9] Donald E. Knuth. The TeXbook. Addison-Wesley, Reading, MA, 1984.
+
+
+[10] Glenn E. Krasner and Stephen T. Pope. A cookbook for using the model-view-
+    controller user interface paradigm in smalltalk-80.    Journal of Object-Oriented
+    Programming, 1(3):2649, 1988.
+
+[11] Leslie Lamport. LaTeX: A Document Preparation System. Addison-Wesley, Rea-
+    ding, MA, 2 edition, 1994.
+
+
+[12] Musterinstitut für Dokumentation. Wissenschaftliches schreiben mit werkzeug-
+    unterstützung (ktives beispiel). Technical Report TR-2024-07, Musterinstitut
+    für Dokumentation, Musterstadt, 2024.
+
+
+[13] Oracle Corporation. Creating a GUI with Swing.       https://docs.oracle.com/
+    javase/tutorial/uiswing/. Abgerufen am: 15.11.2026.
+[14] The LaTeX Project. LaTeX  a document preparation system.         https://www.
+    latex-project.org/. Abgerufen am: 15.11.2026.
+[15] Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Ai-
+    dan N. Gomez, Lukasz Kaiser, and Illia Polosukhin. Attention is all you need.
+    In Advances in Neural Information Processing Systems 30 (NIPS 2017), pages
+    59986008. Curran Associates, 2017.
+
