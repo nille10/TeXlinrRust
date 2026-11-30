@@ -1,0 +1,26 @@
+#TeXlinr - Angaben zu den Abbildungen (Platzierung, Breite, Beschriftung, Label)
+#Sun Nov 29 22:31:37 UTC 2026
+Diagramm_2.png.caption=Diagramm äöü mit 50%
+Diagramm_2.png.label=fig\:diag
+Diagramm_2.png.placement=AUTO
+Diagramm_2.png.width=33
+architektur.png.caption=Architektur des Systems\n  mit Rust & Tauri
+architektur.png.label=fig\:architektur
+architektur.png.placement=HERE
+architektur.png.width=80
+ergebnis.png.caption=
+ergebnis.png.label=fig\:ergebnis
+ergebnis.png.placement=AUTO
+ergebnis.png.width=100
+foto.jpg.caption=
+foto.jpg.label=fig\:foto
+foto.jpg.placement=TOP
+foto.jpg.width=5
+logo.png.caption=
+logo.png.label=fig\:logo
+logo.png.placement=AUTO
+logo.png.width=100
+messaufbau.png.caption=Messaufbau im Labor
+messaufbau.png.label=fig\:messaufbau
+messaufbau.png.placement=EXACT
+messaufbau.png.width=55

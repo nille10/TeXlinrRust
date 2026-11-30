@@ -1,0 +1,39 @@
+== architektur.png
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/architektur.png}
+    \caption{Architektur des Systems mit Rust & Tauri}
+    \label{fig:architektur}
+\end{figure}
+== Diagramm_2.png
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.33\textwidth]{img/Diagramm_2.png}
+    \caption{Diagramm äöü mit 50%}
+    \label{fig:diag}
+\end{figure}
+== ergebnis.png
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{img/ergebnis.png}
+    \label{fig:ergebnis}
+\end{figure}
+== foto.jpg
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.05\textwidth]{img/foto.jpg}
+    \label{fig:foto}
+\end{figure}
+== logo.png
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{img/logo.png}
+    \label{fig:logo}
+\end{figure}
+== messaufbau.png
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{img/messaufbau.png}
+    \caption{Messaufbau im Labor}
+    \label{fig:messaufbau}
+\end{figure}

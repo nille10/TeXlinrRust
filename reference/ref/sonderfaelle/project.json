@@ -1,0 +1,242 @@
+{
+  "header" : "Titel & Kopf",
+  "headerColumns" : [
+    "Notiz mit einem sehr",
+    "OK"
+  ],
+  "formalities" : {
+    "mode" : "EXPERT",
+    "coverPage" : true,
+    "pageWidth" : 21,
+    "pageUnit" : "cm",
+    "pageBreakMode" : "BEFORE_EACH_SECTION",
+    "showPageNumbers" : false,
+    "logo" : "fig:diag",
+    "fachbereich" : "Technik & Wirtschaft",
+    "abteilung" : "Abt. #1 _x_ 100% {neu} ~ ^ $ \\ Ende",
+    "titel" : "",
+    "artDerArbeit" : "Masterarbeit",
+    "ort" : "Köln",
+    "autoren" : ["Jürgen Ölmann", "A_B & C"],
+    "betreuer" : ["Prof. Dr. X"]
+  },
+  "sources" : [
+    {
+      "key" : "Mueller2020",
+      "type" : "BOOK",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Hans Müller\n  Erika von Muster  \n\n{Deutsches Institut}",
+        "TITLE" : "Über 100% Wissen & mehr_dazu {gut",
+        "PUBLISHER" : "Verlag $X$",
+        "YEAR" : "ca. 2020/21",
+        "URL" : "https://example.org/ a b"
+      }
+    },
+    {
+      "key" : "DIN2019",
+      "type" : "REPORT",
+      "corporate" : true,
+      "fields" : {
+        "AUTHOR" : "Deutsches Institut für Normung",
+        "TITLE" : "Norm",
+        "INSTITUTION" : "DIN",
+        "NUMBER" : "1234",
+        "YEAR" : "2019"
+      }
+    },
+    {
+      "key" : "Art1",
+      "type" : "ARTICLE",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Doe, Jane",
+        "TITLE" : "A",
+        "JOURNAL" : "J",
+        "PAGES" : "12 - 34, 56–78",
+        "YEAR" : "2001",
+        "DOI" : "https://dx.doi.org/10.1000/xyz"
+      }
+    },
+    {
+      "key" : "Web",
+      "type" : "WEBSITE",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Webseite",
+        "URL" : "https://e.org/x_y",
+        "ACCESSED" : "01.02.2024"
+      }
+    },
+    {
+      "key" : "Sw",
+      "type" : "SOFTWARE",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Tool",
+        "URL" : "https://t.org",
+        "ACCESSED" : "heute",
+        "NOTE" : "Version 1.2 & mehr\nzweite Zeile"
+      }
+    },
+    {
+      "key" : "Diss",
+      "type" : "THESIS",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Max Mustermann",
+        "TITLE" : "Thesis",
+        "THESIS_KIND" : "Dissertation",
+        "SCHOOL" : "Uni",
+        "YEAR" : "2010"
+      }
+    },
+    {
+      "key" : "MA",
+      "type" : "THESIS",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Max Mustermann",
+        "TITLE" : "Thesis",
+        "THESIS_KIND" : "Masterarbeit",
+        "SCHOOL" : "Uni",
+        "YEAR" : "2011"
+      }
+    },
+    {
+      "key" : "Kap",
+      "type" : "CHAPTER",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Autor Eins",
+        "EDITOR" : "Her Ausgeber\nZwei Ter",
+        "TITLE" : "Kapitel",
+        "BOOKTITLE" : "Buch",
+        "PUBLISHER" : "V",
+        "YEAR" : "2000"
+      }
+    },
+    {
+      "key" : "Konf",
+      "type" : "CONFERENCE",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Ein Autor",
+        "TITLE" : "Beitrag",
+        "BOOKTITLE" : "Proc.",
+        "JOURNAL" : "nicht im Typ",
+        "YEAR" : "2003"
+      }
+    },
+    {
+      "key" : "misc",
+      "type" : "MISC",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Sonst",
+        "NOTE" : "n"
+      }
+    },
+    {
+      "key" : "mueller2020",
+      "type" : "MISC",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Doppelt"
+      }
+    },
+    {
+      "key" : "ungültig key",
+      "type" : "MISC",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Ungültig"
+      }
+    },
+    {
+      "key" : "",
+      "type" : "MISC",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "Leer"
+      }
+    }
+  ],
+  "title" : "Wurzel",
+  "content" : "Wurzelinhalt",
+  "columns" : [ {
+    "columnTitle" : "Notiz mit einem sehr",
+    "columnType" : "Textfeld",
+    "columnValue" : ""
+  }, {
+    "columnTitle" : "OK",
+    "columnType" : "Checkbox",
+    "columnValue" : "false"
+  } ],
+  "children" : [ {
+    "title" : "Kapitel & Eins_",
+    "content" : "Zitat \\cite:Mueller2020 und \\cite:Art1,Web,Fehlt. sowie \\cite:DIN2019, \\\\cite:no \\cite:misc_ \\cite: leer.\nBild: \\fig:architektur und \\fig:architektur_x \\fig:diag\n\\fig:unbekannt_1 Text\\\\ \\fig:messaufbau.\n\\cite:mueller2020 \\cite:A_b-c.d:e",
+    "columns" : [ {
+      "columnTitle" : "Notiz mit einem sehr",
+      "columnType" : "Textfeld",
+      "columnValue" : "a \"b\" <c>"
+    }, {
+      "columnTitle" : "OK",
+      "columnType" : "Checkbox",
+      "columnValue" : "true"
+    } ],
+    "children" : [ {
+      "title" : "Unter",
+      "content" : "   ",
+      "columns" : [ {
+        "columnTitle" : "Notiz mit einem sehr",
+        "columnType" : "Textfeld",
+        "columnValue" : ""
+      }, {
+        "columnTitle" : "OK",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      } ],
+      "children" : [ {
+        "title" : "Tief",
+        "content" : "x < y & z\n\tTab",
+        "columns" : [ {
+          "columnTitle" : "Notiz mit einem sehr",
+          "columnType" : "Textfeld",
+          "columnValue" : ""
+        }, {
+          "columnTitle" : "OK",
+          "columnType" : "Checkbox",
+          "columnValue" : "false"
+        } ],
+        "children" : [ ]
+      } ]
+    } ]
+  }, {
+    "title" : "Zwei",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Notiz mit einem sehr",
+      "columnType" : "Textfeld",
+      "columnValue" : ""
+    }, {
+      "columnTitle" : "OK",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    } ],
+    "children" : [ ]
+  }, {
+    "title" : "Drei",
+    "content" : "\\fig:ergebnis",
+    "columns" : [ {
+      "columnTitle" : "Notiz mit einem sehr",
+      "columnType" : "Textfeld",
+      "columnValue" : ""
+    }, {
+      "columnTitle" : "OK",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    } ],
+    "children" : [ ]
+  } ]
+}

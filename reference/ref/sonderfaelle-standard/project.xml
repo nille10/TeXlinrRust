@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<outline>
+    <head title="Titel &amp; Kopf">
+        <ColumnHeader type="TEXTFIELD">Notiz mit einem sehr</ColumnHeader>
+        <ColumnHeader type="CHECKBOX">OK</ColumnHeader>
+    </head>
+    <formalities coverPage="true" logo="fig:diag" mode="STANDARD" pageBreakMode="BEFORE_EACH_SECTION" pageUnit="cm" pageWidth="21" showPageNumbers="false">
+        <fachbereich>Technik &amp; Wirtschaft</fachbereich>
+        <abteilung>Abt. #1 _x_ 100% {neu} ~ ^ $ \ Ende</abteilung>
+        <titel/>
+        <artDerArbeit>Masterarbeit</artDerArbeit>
+        <ort>Köln</ort>
+        <autor>Jürgen Ölmann</autor>
+        <autor>A_B &amp; C</autor>
+        <betreuer>Prof. Dr. X</betreuer>
+    </formalities>
+    <sources>
+        <source corporate="false" key="Mueller2020" type="BOOK">
+            <field name="AUTHOR">Hans Müller
+  Erika von Muster  
+
+{Deutsches Institut}</field>
+            <field name="TITLE">Über 100% Wissen &amp; mehr_dazu {gut</field>
+            <field name="PUBLISHER">Verlag $X$</field>
+            <field name="YEAR">ca. 2020/21</field>
+            <field name="URL">https://example.org/ a b</field>
+        </source>
+        <source corporate="true" key="DIN2019" type="REPORT">
+            <field name="AUTHOR">Deutsches Institut für Normung</field>
+            <field name="TITLE">Norm</field>
+            <field name="INSTITUTION">DIN</field>
+            <field name="NUMBER">1234</field>
+            <field name="YEAR">2019</field>
+        </source>
+        <source corporate="false" key="Art1" type="ARTICLE">
+            <field name="AUTHOR">Doe, Jane</field>
+            <field name="TITLE">A</field>
+            <field name="JOURNAL">J</field>
+            <field name="PAGES">12 - 34, 56–78</field>
+            <field name="YEAR">2001</field>
+            <field name="DOI">https://dx.doi.org/10.1000/xyz</field>
+        </source>
+        <source corporate="false" key="Web" type="WEBSITE">
+            <field name="TITLE">Webseite</field>
+            <field name="URL">https://e.org/x_y</field>
+            <field name="ACCESSED">01.02.2024</field>
+        </source>
+        <source corporate="false" key="Sw" type="SOFTWARE">
+            <field name="TITLE">Tool</field>
+            <field name="URL">https://t.org</field>
+            <field name="ACCESSED">heute</field>
+            <field name="NOTE">Version 1.2 &amp; mehr
+zweite Zeile</field>
+        </source>
+        <source corporate="false" key="Diss" type="THESIS">
+            <field name="AUTHOR">Max Mustermann</field>
+            <field name="TITLE">Thesis</field>
+            <field name="THESIS_KIND">Dissertation</field>
+            <field name="SCHOOL">Uni</field>
+            <field name="YEAR">2010</field>
+        </source>
+        <source corporate="false" key="MA" type="THESIS">
+            <field name="AUTHOR">Max Mustermann</field>
+            <field name="TITLE">Thesis</field>
+            <field name="THESIS_KIND">Masterarbeit</field>
+            <field name="SCHOOL">Uni</field>
+            <field name="YEAR">2011</field>
+        </source>
+        <source corporate="false" key="Kap" type="CHAPTER">
+            <field name="AUTHOR">Autor Eins</field>
+            <field name="EDITOR">Her Ausgeber
+Zwei Ter</field>
+            <field name="TITLE">Kapitel</field>
+            <field name="BOOKTITLE">Buch</field>
+            <field name="PUBLISHER">V</field>
+            <field name="YEAR">2000</field>
+        </source>
+        <source corporate="false" key="Konf" type="CONFERENCE">
+            <field name="AUTHOR">Ein Autor</field>
+            <field name="TITLE">Beitrag</field>
+            <field name="BOOKTITLE">Proc.</field>
+            <field name="JOURNAL">nicht im Typ</field>
+            <field name="YEAR">2003</field>
+        </source>
+        <source corporate="false" key="misc" type="MISC">
+            <field name="TITLE">Sonst</field>
+            <field name="NOTE">n</field>
+        </source>
+        <source corporate="false" key="mueller2020" type="MISC">
+            <field name="TITLE">Doppelt</field>
+        </source>
+        <source corporate="false" key="ungültig key" type="MISC">
+            <field name="TITLE">Ungültig</field>
+        </source>
+        <source corporate="false" key="" type="MISC">
+            <field name="TITLE">Leer</field>
+        </source>
+    </sources>
+    <node title="Wurzel">
+        <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue=""/>
+        <column columnTitle="OK" columnType="CHECKBOX" columnValue="false"/>
+        <content>Wurzelinhalt</content>
+        <node title="Kapitel &amp; Eins_">
+            <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue="a &quot;b&quot; &lt;c&gt;"/>
+            <column columnTitle="OK" columnType="CHECKBOX" columnValue="true"/>
+            <content>Zitat \cite:Mueller2020 und \cite:Art1,Web,Fehlt. sowie \cite:DIN2019, \\cite:no \cite:misc_ \cite: leer.
+Bild: \fig:architektur und \fig:architektur_x \fig:diag
+\fig:unbekannt_1 Text\\ \fig:messaufbau.
+\cite:mueller2020 \cite:A_b-c.d:e</content>
+            <node title="Unter">
+                <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue=""/>
+                <column columnTitle="OK" columnType="CHECKBOX" columnValue="false"/>
+                <content>   </content>
+                <node title="Tief">
+                    <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue=""/>
+                    <column columnTitle="OK" columnType="CHECKBOX" columnValue="false"/>
+                    <content>x &lt; y &amp; z
+	Tab</content>
+                </node>
+            </node>
+        </node>
+        <node title="Zwei">
+            <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue=""/>
+            <column columnTitle="OK" columnType="CHECKBOX" columnValue="false"/>
+            <content/>
+        </node>
+        <node title="Drei">
+            <column columnTitle="Notiz mit einem sehr" columnType="TEXTFIELD" columnValue=""/>
+            <column columnTitle="OK" columnType="CHECKBOX" columnValue="false"/>
+            <content>\fig:ergebnis</content>
+        </node>
+    </node>
+</outline>

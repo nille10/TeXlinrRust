@@ -1,0 +1,547 @@
+{
+  "header" : "Entwicklung eines Outliners für wissenschaftliches Arbeiten mit LaTeX",
+  "headerColumns" : [
+    "Erledigt",
+    "Status"
+  ],
+  "formalities" : {
+    "mode" : "STANDARD",
+    "coverPage" : true,
+    "pageWidth" : 8,
+    "pageUnit" : "inch",
+    "pageBreakMode" : "AUTOMATIC",
+    "showPageNumbers" : true,
+    "logo" : "fig:logo",
+    "fachbereich" : "Technik",
+    "abteilung" : "Elektrotechnik und Informatik",
+    "titel" : "Entwicklung eines Outliners für wissenschaftliches Arbeiten mit LaTeX",
+    "artDerArbeit" : "Bachelorarbeit",
+    "ort" : "Musterstadt",
+    "autoren" : ["Maximilian Mustermann", "Erika Musterfrau"],
+    "betreuer" : ["Prof. Dr. Anna Beispiel", "M. Sc. Jonas Muster"]
+  },
+  "sources" : [
+    {
+      "key" : "Lamport1994",
+      "type" : "BOOK",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Lamport, Leslie",
+        "TITLE" : "{LaTeX}: A Document Preparation System",
+        "EDITION" : "2",
+        "PUBLISHER" : "Addison-Wesley",
+        "ADDRESS" : "Reading, MA",
+        "YEAR" : "1994",
+        "ISBN" : "0-201-52983-1"
+      }
+    },
+    {
+      "key" : "Knuth1984",
+      "type" : "BOOK",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Knuth, Donald E.",
+        "TITLE" : "The {TeX}book",
+        "PUBLISHER" : "Addison-Wesley",
+        "ADDRESS" : "Reading, MA",
+        "YEAR" : "1984",
+        "ISBN" : "0-201-13447-0"
+      }
+    },
+    {
+      "key" : "Gamma1995",
+      "type" : "BOOK",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Gamma, Erich\nHelm, Richard\nJohnson, Ralph\nVlissides, John",
+        "TITLE" : "Design Patterns: Elements of Reusable Object-Oriented Software",
+        "PUBLISHER" : "Addison-Wesley",
+        "ADDRESS" : "Reading, MA",
+        "YEAR" : "1995",
+        "ISBN" : "0-201-63361-2"
+      }
+    },
+    {
+      "key" : "Fowler2002",
+      "type" : "BOOK",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Fowler, Martin",
+        "TITLE" : "Patterns of Enterprise Application Architecture",
+        "PUBLISHER" : "Addison-Wesley",
+        "ADDRESS" : "Boston, MA",
+        "YEAR" : "2002",
+        "ISBN" : "0-321-12742-0"
+      }
+    },
+    {
+      "key" : "KnuthLiterate1984",
+      "type" : "ARTICLE",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Knuth, Donald E.",
+        "TITLE" : "Literate Programming",
+        "JOURNAL" : "The Computer Journal",
+        "VOLUME" : "27",
+        "NUMBER" : "2",
+        "PAGES" : "97-111",
+        "YEAR" : "1984",
+        "DOI" : "10.1093/comjnl/27.2.97"
+      }
+    },
+    {
+      "key" : "Krasner1988",
+      "type" : "ARTICLE",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Krasner, Glenn E.\nPope, Stephen T.",
+        "TITLE" : "A Cookbook for Using the Model-View-Controller User Interface Paradigm in Smalltalk-80",
+        "JOURNAL" : "Journal of Object-Oriented Programming",
+        "VOLUME" : "1",
+        "NUMBER" : "3",
+        "PAGES" : "26-49",
+        "YEAR" : "1988"
+      }
+    },
+    {
+      "key" : "Vaswani2017",
+      "type" : "CONFERENCE",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Vaswani, Ashish\nShazeer, Noam\nParmar, Niki\nUszkoreit, Jakob\nJones, Llion\nGomez, Aidan N.\nKaiser, Lukasz\nPolosukhin, Illia",
+        "TITLE" : "Attention Is All You Need",
+        "BOOKTITLE" : "Advances in Neural Information Processing Systems 30 (NIPS 2017)",
+        "PUBLISHER" : "Curran Associates",
+        "PAGES" : "5998-6008",
+        "YEAR" : "2017"
+      }
+    },
+    {
+      "key" : "LaTeXProject",
+      "type" : "WEBSITE",
+      "corporate" : true,
+      "fields" : {
+        "AUTHOR" : "The LaTeX Project",
+        "TITLE" : "{LaTeX} -- A Document Preparation System",
+        "URL" : "https://www.latex-project.org/",
+        "ACCESSED" : "15.11.2026"
+      }
+    },
+    {
+      "key" : "MiKTeX",
+      "type" : "SOFTWARE",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "{MiKTeX}",
+        "URL" : "https://miktex.org/",
+        "ACCESSED" : "15.11.2026",
+        "NOTE" : "TeX-Distribution für Windows, macOS und Linux"
+      }
+    },
+    {
+      "key" : "WorkFlowy",
+      "type" : "WEBSITE",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "WorkFlowy",
+        "URL" : "https://workflowy.com/",
+        "ACCESSED" : "15.11.2026"
+      }
+    },
+    {
+      "key" : "OmniOutliner",
+      "type" : "WEBSITE",
+      "corporate" : false,
+      "fields" : {
+        "TITLE" : "{OmniOutliner}",
+        "URL" : "https://www.omnigroup.com/omnioutliner/",
+        "ACCESSED" : "15.11.2026"
+      }
+    },
+    {
+      "key" : "JavaSwing",
+      "type" : "WEBSITE",
+      "corporate" : true,
+      "fields" : {
+        "AUTHOR" : "Oracle Corporation",
+        "TITLE" : "Creating a {GUI} With {Swing}",
+        "URL" : "https://docs.oracle.com/javase/tutorial/uiswing/",
+        "ACCESSED" : "15.11.2026"
+      }
+    },
+    {
+      "key" : "FlatLaf",
+      "type" : "SOFTWARE",
+      "corporate" : true,
+      "fields" : {
+        "AUTHOR" : "FormDev Software GmbH",
+        "TITLE" : "{FlatLaf} -- Flat Look and Feel",
+        "URL" : "https://www.formdev.com/flatlaf/",
+        "ACCESSED" : "15.11.2026"
+      }
+    },
+    {
+      "key" : "Beispiel2025",
+      "type" : "THESIS",
+      "corporate" : false,
+      "fields" : {
+        "AUTHOR" : "Beispiel, Berta",
+        "TITLE" : "Konzeption eines Werkzeugs zur Literaturverwaltung (fiktives Beispiel)",
+        "THESIS_KIND" : "Bachelorarbeit",
+        "SCHOOL" : "Hochschule Musterstadt",
+        "ADDRESS" : "Musterstadt",
+        "YEAR" : "2025"
+      }
+    },
+    {
+      "key" : "Muster2024",
+      "type" : "REPORT",
+      "corporate" : true,
+      "fields" : {
+        "AUTHOR" : "Musterinstitut für Dokumentation",
+        "TITLE" : "Wissenschaftliches Schreiben mit Werkzeugunterstützung (fiktives Beispiel)",
+        "INSTITUTION" : "Musterinstitut für Dokumentation",
+        "ADDRESS" : "Musterstadt",
+        "NUMBER" : "TR-2024-07",
+        "YEAR" : "2024"
+      }
+    }
+  ],
+  "title" : "Entwicklung eines Outliners für wissenschaftliches Arbeiten mit LaTeX",
+  "content" : "",
+  "columns" : [ {
+    "columnTitle" : "Erledigt",
+    "columnType" : "Checkbox",
+    "columnValue" : "false"
+  }, {
+    "columnTitle" : "Status",
+    "columnType" : "Textfeld",
+    "columnValue" : ""
+  } ],
+  "children" : [ {
+    "title" : "Hinweise zum Beispielprojekt",
+    "content" : "Dieses Beispielprojekt zeigt, was TeXlinr kann. Es ist eine kleine Bachelorarbeit \\emph{über den Outliner selbst}, jeder Eintrag der Gliederung nutzt dabei eine andere Funktion. Diesen Abschnitt kannst du später löschen.\n\n\\begin{itemize}\n  \\item \\textbf{Gliederung:} Einträge bis zur dritten Ebene, die Spalten rechts im Baum (hier \\glqq Erledigt\\grqq{} und \\glqq Status\\grqq) werden mitgespeichert.\n  \\item \\textbf{Notizen sind LaTeX:} Alles, was du hier schreibst, landet unverändert im Dokument. Sonderzeichen wie Prozent oder Unterstrich schreibst du deshalb mit Backslash.\n  \\item \\textbf{Abbildungen:} Lege die Bilder \\texttt{logo.png}, \\texttt{architektur.png}, \\texttt{messaufbau.png} und \\texttt{ergebnis.png} in den Ordner \\texttt{img}. Mit \\texttt{\\textbackslash fig:label} fügst du sie ein, siehe Abschnitt \\glqq Export nach LaTeX\\grqq.\n  \\item \\textbf{Quellen:} Im Bereich \\glqq Quellen\\grqq{} stehen Beispiele für alle Quellenarten. Zitiert wird mit \\texttt{\\textbackslash cite:schluessel}.\n  \\item \\textbf{Formalitäten:} Vorlage, Titelseite, Autoren, Betreuer, Logo und Seitenformat.\n  \\item \\textbf{Bedienung:} F5 baut das PDF, Shift+Shift öffnet die Suche, beim Tippen von \\texttt{\\textbackslash } hilft die Vervollständigung.\n\\end{itemize}",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "Tipp"
+    } ],
+    "children" : [ ]
+  }, {
+    "title" : "Einleitung",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "true"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "fertig"
+    } ],
+    "children" : [ {
+      "title" : "Motivation",
+      "content" : "Wissenschaftliche Arbeiten werden in den Natur- und Ingenieurwissenschaften häufig mit \\LaTeX{} gesetzt~\\cite:Lamport1994. Der Satzsystem-Kern geht auf \\TeX{} zurück~\\cite:Knuth1984 und trennt konsequent Inhalt und Gestaltung. Bei langen Dokumenten geht jedoch schnell der Überblick verloren: Der Quelltext ist unübersichtlich, und Umgestaltungen der Gliederung sind mühsam.\n\nGliederungseditoren wie WorkFlowy~\\cite:WorkFlowy oder OmniOutliner~\\cite:OmniOutliner lösen dieses Problem für Notizen, erzeugen aber kein \\LaTeX{}-Dokument.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Zielsetzung",
+      "content" : "Ziel dieser Arbeit ist ein Werkzeug, das beides verbindet. Es soll\n\n\\begin{enumerate}\n  \\item eine Gliederung per Drag and Drop bearbeitbar machen,\n  \\item Abbildungen und Quellen komfortabel verwalten und\n  \\item per Knopfdruck ein fertiges PDF mit der lokal installierten \\TeX-Distribution erzeugen.\n\\end{enumerate}",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Aufbau der Arbeit",
+      "content" : "Kapitel~2 stellt die Grundlagen vor, Kapitel~3 beschreibt Konzept und Umsetzung. In Kapitel~4 folgt eine kleine Auswertung, Kapitel~5 fasst die Ergebnisse zusammen.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "Entwurf"
+      } ],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "Grundlagen",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "true"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "fertig"
+    } ],
+    "children" : [ {
+      "title" : "LaTeX und BibTeX",
+      "content" : "Das \\LaTeX-Projekt~\\cite:LaTeXProject stellt die Makros und die Dokumentation bereit. Das Literaturverzeichnis wird mit BibTeX aus einer Datei mit der Endung \\texttt{.bib} erzeugt. Unter Windows bringt MiKTeX~\\cite:MiKTeX beides mit, es muss nichts weiter installiert werden.\n\nEin verwandter Gedanke ist das \\emph{Literate Programming}, bei dem Text und Quelltext in einem Dokument stehen~\\cite:KnuthLiterate1984.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Gliederungseditoren",
+      "content" : "Ein Gliederungseditor zeigt ein Dokument als Baum aus Überschriften. Einträge lassen sich verschieben, ein- und ausrücken und zuklappen. TeXlinr überträgt diese Idee auf wissenschaftliche Texte: Die ersten drei Ebenen werden zu \\texttt{\\textbackslash section}, \\texttt{\\textbackslash subsection} und \\texttt{\\textbackslash subsubsection}.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Entwurfsmuster",
+      "content" : "Die Anwendung ist nach bewährten Mustern aufgebaut~\\cite:Gamma1995,Fowler2002. Zwei davon sind besonders wichtig.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "Entwurf"
+      } ],
+      "children" : [ {
+        "title" : "Model-View-Controller",
+        "content" : "Das Muster trennt Daten, Darstellung und Steuerung~\\cite:Krasner1988. In TeXlinr halten die Modellklassen die Gliederung und die Einstellungen, die Oberfläche zeigt sie nur an.",
+        "columns" : [ {
+          "columnTitle" : "Erledigt",
+          "columnType" : "Checkbox",
+          "columnValue" : "true"
+        }, {
+          "columnTitle" : "Status",
+          "columnType" : "Textfeld",
+          "columnValue" : "fertig"
+        } ],
+        "children" : [ ]
+      }, {
+        "title" : "Beobachter",
+        "content" : "Änderungen im Modell melden sich bei interessierten Klassen an, ohne dass das Modell sie kennen muss~\\cite:Gamma1995. So markiert zum Beispiel jede Änderung der Formalitäten das Projekt als ungespeichert.",
+        "columns" : [ {
+          "columnTitle" : "Erledigt",
+          "columnType" : "Checkbox",
+          "columnValue" : "false"
+        }, {
+          "columnTitle" : "Status",
+          "columnType" : "Textfeld",
+          "columnValue" : "offen"
+        } ],
+        "children" : [ ]
+      } ]
+    } ]
+  }, {
+    "title" : "Konzept und Umsetzung",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "Entwurf"
+    } ],
+    "children" : [ {
+      "title" : "Architektur",
+      "content" : "Abbildung~\\ref{fig:architektur} zeigt den Aufbau: Die Gliederung und die Notizen werden beim Bauen in ein \\LaTeX-Dokument umgewandelt, das \\TeX{} anschließend in ein PDF übersetzt.\n\n\\fig:architektur\n\nDie Vorschau zeigt das Ergebnis dauerhaft neben der Gliederung an.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Oberfläche mit Java Swing",
+      "content" : "Die Oberfläche besteht aus Java Swing~\\cite:JavaSwing. Für das moderne Erscheinungsbild sorgt FlatLaf~\\cite:FlatLaf.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "true"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "fertig"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Export nach LaTeX",
+      "content" : "Beim Export werden alle Einträge in der Reihenfolge der Gliederung geschrieben. Drei Kürzel erleichtern das Arbeiten.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "Entwurf"
+      } ],
+      "children" : [ {
+        "title" : "Abbildungen",
+        "content" : "Ein Kürzel wie \\texttt{\\textbackslash fig:messaufbau} wird beim Export durch die fertige \\texttt{figure}-Umgebung mit Breite, Beschriftung und Label ersetzt. Der Text in der Gliederung bleibt dabei unverändert. Im Dokument verweist man mit \\texttt{\\textbackslash ref} darauf, wie in Abbildung~\\ref{fig:architektur}.",
+        "columns" : [ {
+          "columnTitle" : "Erledigt",
+          "columnType" : "Checkbox",
+          "columnValue" : "true"
+        }, {
+          "columnTitle" : "Status",
+          "columnType" : "Textfeld",
+          "columnValue" : "fertig"
+        } ],
+        "children" : [ ]
+      }, {
+        "title" : "Zitate",
+        "content" : "Mit \\texttt{\\textbackslash cite:Gamma1995} entsteht ein Verweis auf die Quelle, mehrere Quellen trennt man mit Komma: \\texttt{\\textbackslash cite:Gamma1995,Fowler2002}. Das Literaturverzeichnis am Ende enthält alle zitierten Quellen.\n\nAuch Quellen anderer Arten lassen sich zitieren, etwa eine Abschlussarbeit~\\cite:Beispiel2025 oder ein technischer Bericht~\\cite:Muster2024.",
+        "columns" : [ {
+          "columnTitle" : "Erledigt",
+          "columnType" : "Checkbox",
+          "columnValue" : "true"
+        }, {
+          "columnTitle" : "Status",
+          "columnType" : "Textfeld",
+          "columnValue" : "fertig"
+        } ],
+        "children" : [ ]
+      }, {
+        "title" : "Formalitäten",
+        "content" : "Titelseite, Autoren, Betreuer, Logo, Seitenbreite, Seitenumbrüche und Seitenzahlen stehen im Bereich \\glqq Formalitäten\\grqq{} und werden mit dem Projekt gespeichert. Das Logo wählt man über das Label eines Bildes, hier \\texttt{fig:logo}.",
+        "columns" : [ {
+          "columnTitle" : "Erledigt",
+          "columnType" : "Checkbox",
+          "columnValue" : "true"
+        }, {
+          "columnTitle" : "Status",
+          "columnType" : "Textfeld",
+          "columnValue" : "fertig"
+        } ],
+        "children" : [ ]
+      } ]
+    } ]
+  }, {
+    "title" : "Auswertung",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "offen"
+    } ],
+    "children" : [ {
+      "title" : "Messaufbau",
+      "content" : "Gemessen wurde die Dauer eines Builds für Dokumente unterschiedlicher Länge. Der Aufbau ist in Abbildung~\\ref{fig:messaufbau} dargestellt.\n\n\\fig:messaufbau",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "Entwurf"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Ergebnisse",
+      "content" : "Tabelle~\\ref{tab:zeiten} fasst die Messungen zusammen (\\emph{Beispielwerte}, nicht real gemessen). Die mittlere Dauer berechnet sich aus\n\\[\n  \\bar{t} = \\frac{1}{n} \\sum_{i=1}^{n} t_i .\n\\]\n\n\\begin{table}[htbp]\n  \\centering\n  \\caption{Dauer eines Builds nach Dokumentlänge (Beispielwerte)}\n  \\label{tab:zeiten}\n  \\begin{tabular}{lrr}\n    \\hline\n    Dokument & Seiten & Dauer in s \\\\\n    \\hline\n    kurz   & 5   & 1{,}2 \\\\\n    mittel & 40  & 2{,}8 \\\\\n    lang   & 150 & 7{,}5 \\\\\n    \\hline\n  \\end{tabular}\n\\end{table}\n\n\\fig:ergebnis",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "offen"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Diskussion",
+      "content" : "Die Dauer wächst etwa linear mit der Seitenzahl. Bei langen Dokumenten fällt der zweite \\TeX-Lauf für das Literaturverzeichnis ins Gewicht; er wird nur ausgeführt, wenn Quellen zitiert werden.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "offen"
+      } ],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "Fazit und Ausblick",
+    "content" : "",
+    "columns" : [ {
+      "columnTitle" : "Erledigt",
+      "columnType" : "Checkbox",
+      "columnValue" : "false"
+    }, {
+      "columnTitle" : "Status",
+      "columnType" : "Textfeld",
+      "columnValue" : "offen"
+    } ],
+    "children" : [ {
+      "title" : "Fazit",
+      "content" : "TeXlinr verbindet die Übersicht eines Gliederungseditors mit der Qualität von \\LaTeX. Die Arbeit am Text, an den Abbildungen und an den Quellen findet in einem Programm statt.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "offen"
+      } ],
+      "children" : [ ]
+    }, {
+      "title" : "Ausblick",
+      "content" : "Denkbar sind der Import vorhandener \\texttt{.bib}-Dateien sowie Textvorschläge durch Sprachmodelle auf Basis der Transformer-Architektur~\\cite:Vaswani2017.",
+      "columns" : [ {
+        "columnTitle" : "Erledigt",
+        "columnType" : "Checkbox",
+        "columnValue" : "false"
+      }, {
+        "columnTitle" : "Status",
+        "columnType" : "Textfeld",
+        "columnValue" : "offen"
+      } ],
+      "children" : [ ]
+    } ]
+  } ]
+}

@@ -1,0 +1,31 @@
+{
+  "header" : "Outliner",
+  "headerColumns" : [
+  ],
+  "formalities" : {
+    "mode" : "STANDARD",
+    "coverPage" : true,
+    "pageWidth" : 210,
+    "pageUnit" : "mm",
+    "pageBreakMode" : "AUTOMATIC",
+    "showPageNumbers" : true,
+    "logo" : "",
+    "fachbereich" : "Technik",
+    "abteilung" : "Elektrotechnik und Informatik",
+    "titel" : "",
+    "artDerArbeit" : "Bericht",
+    "ort" : "Deine Stadt",
+    "autoren" : [],
+    "betreuer" : []
+  },
+  "sources" : [],
+  "title" : "Outliner",
+  "content" : "",
+  "columns" : [],
+  "children" : [ {
+    "title" : "Neuer Eintrag",
+    "content" : "Hallo",
+    "columns" : [],
+    "children" : [ ]
+  } ]
+}

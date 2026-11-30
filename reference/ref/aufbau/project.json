@@ -1,0 +1,171 @@
+{
+  "header" : "Aufbau Documentation",
+  "headerColumns" : [
+  ],
+  "formalities" : {
+    "mode" : "STANDARD",
+    "coverPage" : true,
+    "pageWidth" : 210,
+    "pageUnit" : "mm",
+    "pageBreakMode" : "AUTOMATIC",
+    "showPageNumbers" : true,
+    "logo" : "",
+    "fachbereich" : "Technik",
+    "abteilung" : "Elektrotechnik und Informatik",
+    "titel" : "",
+    "artDerArbeit" : "Bericht",
+    "ort" : "Deine Stadt",
+    "autoren" : [],
+    "betreuer" : []
+  },
+  "sources" : [],
+  "title" : "Outliner",
+  "content" : "",
+  "columns" : [],
+  "children" : [ {
+    "title" : "Inhaltsverzeichnis",
+    "content" : "",
+    "columns" : [],
+    "children" : [ ]
+  }, {
+    "title" : "1. Einleitung",
+    "content" : "",
+    "columns" : [],
+    "children" : [ {
+      "title" : "Motivation und Problemstellung",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Zielsetzung",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "(Aufbau der Arbeit)",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "2. Anforderungsanalyse und Konzeption",
+    "content" : "",
+    "columns" : [],
+    "children" : [ {
+      "title" : "Funktionale Anforderung (Use Cases)",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Nicht funktionale Anforderungen",
+      "content" : "Erweiterbarkeit, ...\n",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Technologische Grundlagen",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Das Framework Java Swing",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Dateiformate zur Speicherung",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "3. Architektur und Systementwurf",
+    "content" : "",
+    "columns" : [],
+    "children" : [ {
+      "title" : "Entwurfsmuster",
+      "content" : "Model-View-Controller MVC",
+      "columns" : [],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "4. Implementierung",
+    "content" : "",
+    "columns" : [],
+    "children" : [ {
+      "title" : "Umsetzung der Benutzeroberfläche mit Swing",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Darstellung von Baumstrukturen",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Event-Handling und Tastenkombinationen",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Umstrukturieren von Knoten",
+      "content" : "",
+      "columns" : [],
+      "children" : [ {
+        "title" : "Einrücken, Ausrücken von Knoten",
+        "content" : "",
+        "columns" : [],
+        "children" : [ ]
+      }, {
+        "title" : "Drag and Drop",
+        "content" : "",
+        "columns" : [],
+        "children" : [ ]
+      }, {
+        "title" : "Multi Select",
+        "content" : "",
+        "columns" : [],
+        "children" : [ ]
+      } ]
+    }, {
+      "title" : "Laden und Speichern von Dokumenten",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Export als Latex",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "Qualitätssicherung und Testing",
+    "content" : "haben wir geskipped, ich weiß nicht ob wir dazu was schreiben sollten",
+    "columns" : [],
+    "children" : [ ]
+  }, {
+    "title" : "5. Fazit",
+    "content" : "",
+    "columns" : [],
+    "children" : [ {
+      "title" : "Zusammenfassung der Ergebnisse",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    }, {
+      "title" : "Mögliche Erweiterungen",
+      "content" : "",
+      "columns" : [],
+      "children" : [ ]
+    } ]
+  }, {
+    "title" : "Literaturverzeichnis",
+    "content" : "",
+    "columns" : [],
+    "children" : [ ]
+  }, {
+    "title" : "Eidenstattliche Erklärung",
+    "content" : "",
+    "columns" : [],
+    "children" : [ ]
+  } ]
+}

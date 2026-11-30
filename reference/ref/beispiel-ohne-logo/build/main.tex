@@ -1,0 +1,333 @@
+\documentclass[12pt]{article}
+
+% ---- Encoding & Sprache ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+
+% ---- Grafiken, Farben, Layout ----
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{calc}
+\geometry{a4paper, margin=2.5cm}
+
+% ---- Hintergrundbild (optional, siehe \BackgroundWave) ----
+\usepackage{eso-pic}
+\newcommand\BackgroundWave{%
+	\put(0,0){%
+		\parbox[b][\paperheight]{\paperwidth}{%
+			\vfill
+			\centering
+			\vspace{12.0cm}
+			\includegraphics[width=\paperwidth]{logo/hsel-welle-grey}%
+			\vfill
+}}}
+
+% ---- Fancy Boxes für Beispiele ----
+\usepackage{etoolbox}
+\usepackage[framemethod=TikZ]{mdframed}
+
+\newcounter{exmp}[section]\setcounter{exmp}{0}
+\renewcommand{\theexmp}{\arabic{section}.\arabic{exmp}}
+
+\newenvironment{exmp}[2][]{%
+	\refstepcounter{exmp}
+	\ifstrempty{#1}%
+	{\mdfsetup{%
+			frametitle={%
+				\tikz[baseline=(current bounding box.east),outer sep=0pt]
+				\node[anchor=east,rectangle,fill=blue!20]
+				{\strut Beispiel~\theexmp};}
+		}%
+	}{\mdfsetup{%
+			frametitle={%
+				\tikz[baseline=(current bounding box.east),outer sep=0pt]
+				\node[anchor=east,rectangle,fill=blue!20]
+				{\strut Beispiel~\theexmp:~#1};}%
+		}%
+	}%
+	\mdfsetup{%
+		nobreak=true,
+		innertopmargin=4pt,linecolor=blue!20,%
+		linewidth=2pt,topline=true,%
+		frametitleaboveskip=\dimexpr-\ht\strutbox\relax%
+	}
+	\begin{mdframed}[]\relax%
+		\label{#2}}{\end{mdframed}}
+
+\usepackage{sectsty}
+\allsectionsfont{\sffamily}
+
+% ---- Kopf-/Fußzeile ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\setlength{\headheight}{14.5pt}
+\fancyhead{}
+\fancyfoot{}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.\ #1}{}}
+\fancyhead[RO,LE]{\thepage}
+\fancyhead[LO]{\rightmark}
+\fancyhead[RE]{\leftmark}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+	\fancyhf{}
+	\fancyhead[RO,LE]{\thepage}
+	\renewcommand{\headrulewidth}{0.4pt}
+	\renewcommand{\footrulewidth}{0pt}}
+
+% ---- Listen-Spacing ----
+\makeatletter
+\let\orig@Itemize =\itemize
+\let\orig@Enumerate =\enumerate
+\let\orig@Description =\description
+\def\Nospacing{\itemsep=0pt\topsep=0pt\partopsep=0pt%
+\parskip=0pt\parsep=0pt}
+
+\def\noitemsep{
+\renewenvironment{itemize}{\orig@Itemize\Nospacing}{\endlist}
+\renewenvironment{enumerate}{\orig@Enumerate\Nospacing}{\endlist}
+\renewenvironment{description}{\orig@Description\Nospacing}%
+{\endlist}
+}
+
+\def\doitemsep{
+\renewenvironment{itemize}{\orig@Itemize}{\endlist}
+\renewenvironment{enumerate}{\orig@Enumerate}{\endlist}
+\renewenvironment{description}{\orig@Description}{\endlist}
+}
+\makeatother
+
+% ---- Bildgrößen ----
+\newlength{\OneFig}
+\setlength{\OneFig}{\textwidth -10mm}
+\newlength{\TwoFig}
+\setlength{\TwoFig}{(\textwidth -10mm) /2}
+\newlength{\ThreeFig}
+\setlength{\ThreeFig}{(\textwidth -10mm) /3}
+\newlength{\FourFig}
+\setlength{\FourFig}{(\textwidth -10mm) /4}
+
+% ---- Listings ----
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{csquotes}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+
+\definecolor{dkgreen}{rgb}{0,.6,0}
+\definecolor{dkblue}{rgb}{0,0,.6}
+\definecolor{dkyellow}{cmyk}{0,0,.8,.3}
+\lstset{
+	language=C++,
+	frame=single,
+	numbers=left,
+	numberstyle=\tiny\color{gray!90!black},
+	basicstyle=\ttfamily\footnotesize,
+	tabsize=4,
+	showstringspaces=false,
+	captionpos=t,
+	rulecolor=\color{lightgray!40},
+	keywordstyle=\color{dkblue},
+	stringstyle=\color{red},
+	commentstyle=\color{dkgreen}
+}
+\DeclareCaptionFormat{listing}{	\par\vskip1pt#1#2#3}
+\captionsetup[lstlisting]
+{
+	format=listing,
+	singlelinecheck=false, 
+	margin=1em, 	
+	labelsep=colon,
+	justification=centering
+}
+
+\usepackage{hyperref}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace{-0.5cm}
+\hspace{-2.0cm}
+\begin{tabular}{p{8.0cm} p{8.0cm}}
+  \mbox{} &
+   \parbox[b]{8.0cm}{
+     {\large 	Technik }\\
+     {\large 	Elektrotechnik und Informatik }     
+    } \\
+   \\
+   \hline
+\end{tabular}
+%
+\begin{center}
+\vspace{2.5cm}%
+\LARGE{\textsc{ %
+Entwicklung eines Outliners für wissenschaftliches Arbeiten mit LaTeX}}\\
+\vspace{2.5cm}%
+\LARGE{\textsc{%
+{Bachelorarbeit} % ODER: Projektarbeit
+}}\\
+\vspace{2cm}%
+\large
+Vorgelegt von\\
+Maximilian Mustermann \\
+Erika Musterfrau \\
+\vspace{1cm} 
+Musterstadt, \today \\
+\vspace{2.5cm}%
+Betreut von\\ Prof. Dr. Anna Beispiel \\ M. Sc. Jonas Muster
+\end{center}
+\normalsize
+\end{titlepage}
+
+\newpage
+
+\thispagestyle{empty}
+\tableofcontents
+\newpage
+
+\setcounter{page}{1}
+
+\section{Hinweise zum Beispielprojekt}
+Dieses Beispielprojekt zeigt, was TeXlinr kann. Es ist eine kleine Bachelorarbeit \emph{über den Outliner selbst}, jeder Eintrag der Gliederung nutzt dabei eine andere Funktion. Diesen Abschnitt kannst du später löschen.
+
+\begin{itemize}
+  \item \textbf{Gliederung:} Einträge bis zur dritten Ebene, die Spalten rechts im Baum (hier \glqq Erledigt\grqq{} und \glqq Status\grqq) werden mitgespeichert.
+  \item \textbf{Notizen sind LaTeX:} Alles, was du hier schreibst, landet unverändert im Dokument. Sonderzeichen wie Prozent oder Unterstrich schreibst du deshalb mit Backslash.
+  \item \textbf{Abbildungen:} Lege die Bilder \texttt{logo.png}, \texttt{architektur.png}, \texttt{messaufbau.png} und \texttt{ergebnis.png} in den Ordner \texttt{img}. Mit \texttt{\textbackslash fig:label} fügst du sie ein, siehe Abschnitt \glqq Export nach LaTeX\grqq.
+  \item \textbf{Quellen:} Im Bereich \glqq Quellen\grqq{} stehen Beispiele für alle Quellenarten. Zitiert wird mit \texttt{\textbackslash cite:schluessel}.
+  \item \textbf{Formalitäten:} Vorlage, Titelseite, Autoren, Betreuer, Logo und Seitenformat.
+  \item \textbf{Bedienung:} F5 baut das PDF, Shift+Shift öffnet die Suche, beim Tippen von \texttt{\textbackslash } hilft die Vervollständigung.
+\end{itemize}
+
+\section{Einleitung}
+
+\subsection{Motivation}
+Wissenschaftliche Arbeiten werden in den Natur- und Ingenieurwissenschaften häufig mit \LaTeX{} gesetzt~\cite{Lamport1994}. Der Satzsystem-Kern geht auf \TeX{} zurück~\cite{Knuth1984} und trennt konsequent Inhalt und Gestaltung. Bei langen Dokumenten geht jedoch schnell der Überblick verloren: Der Quelltext ist unübersichtlich, und Umgestaltungen der Gliederung sind mühsam.
+
+Gliederungseditoren wie WorkFlowy~\cite{WorkFlowy} oder OmniOutliner~\cite{OmniOutliner} lösen dieses Problem für Notizen, erzeugen aber kein \LaTeX{}-Dokument.
+
+\subsection{Zielsetzung}
+Ziel dieser Arbeit ist ein Werkzeug, das beides verbindet. Es soll
+
+\begin{enumerate}
+  \item eine Gliederung per Drag and Drop bearbeitbar machen,
+  \item Abbildungen und Quellen komfortabel verwalten und
+  \item per Knopfdruck ein fertiges PDF mit der lokal installierten \TeX-Distribution erzeugen.
+\end{enumerate}
+
+\subsection{Aufbau der Arbeit}
+Kapitel~2 stellt die Grundlagen vor, Kapitel~3 beschreibt Konzept und Umsetzung. In Kapitel~4 folgt eine kleine Auswertung, Kapitel~5 fasst die Ergebnisse zusammen.
+
+\section{Grundlagen}
+
+\subsection{LaTeX und BibTeX}
+Das \LaTeX-Projekt~\cite{LaTeXProject} stellt die Makros und die Dokumentation bereit. Das Literaturverzeichnis wird mit BibTeX aus einer Datei mit der Endung \texttt{.bib} erzeugt. Unter Windows bringt MiKTeX~\cite{MiKTeX} beides mit, es muss nichts weiter installiert werden.
+
+Ein verwandter Gedanke ist das \emph{Literate Programming}, bei dem Text und Quelltext in einem Dokument stehen~\cite{KnuthLiterate1984}.
+
+\subsection{Gliederungseditoren}
+Ein Gliederungseditor zeigt ein Dokument als Baum aus Überschriften. Einträge lassen sich verschieben, ein- und ausrücken und zuklappen. TeXlinr überträgt diese Idee auf wissenschaftliche Texte: Die ersten drei Ebenen werden zu \texttt{\textbackslash section}, \texttt{\textbackslash subsection} und \texttt{\textbackslash subsubsection}.
+
+\subsection{Entwurfsmuster}
+Die Anwendung ist nach bewährten Mustern aufgebaut~\cite{Gamma1995,Fowler2002}. Zwei davon sind besonders wichtig.
+
+\subsubsection{Model-View-Controller}
+Das Muster trennt Daten, Darstellung und Steuerung~\cite{Krasner1988}. In TeXlinr halten die Modellklassen die Gliederung und die Einstellungen, die Oberfläche zeigt sie nur an.
+
+\subsubsection{Beobachter}
+Änderungen im Modell melden sich bei interessierten Klassen an, ohne dass das Modell sie kennen muss~\cite{Gamma1995}. So markiert zum Beispiel jede Änderung der Formalitäten das Projekt als ungespeichert.
+
+\section{Konzept und Umsetzung}
+
+\subsection{Architektur}
+Abbildung~\ref{fig:architektur} zeigt den Aufbau: Die Gliederung und die Notizen werden beim Bauen in ein \LaTeX-Dokument umgewandelt, das \TeX{} anschließend in ein PDF übersetzt.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{img/architektur.png}
+    \caption{Architektur des Systems mit Rust & Tauri}
+    \label{fig:architektur}
+\end{figure}
+
+
+Die Vorschau zeigt das Ergebnis dauerhaft neben der Gliederung an.
+
+\subsection{Oberfläche mit Java Swing}
+Die Oberfläche besteht aus Java Swing~\cite{JavaSwing}. Für das moderne Erscheinungsbild sorgt FlatLaf~\cite{FlatLaf}.
+
+\subsection{Export nach LaTeX}
+Beim Export werden alle Einträge in der Reihenfolge der Gliederung geschrieben. Drei Kürzel erleichtern das Arbeiten.
+
+\subsubsection{Abbildungen}
+Ein Kürzel wie \texttt{\textbackslash fig:messaufbau} wird beim Export durch die fertige \texttt{figure}-Umgebung mit Breite, Beschriftung und Label ersetzt. Der Text in der Gliederung bleibt dabei unverändert. Im Dokument verweist man mit \texttt{\textbackslash ref} darauf, wie in Abbildung~\ref{fig:architektur}.
+
+\subsubsection{Zitate}
+Mit \texttt{\textbackslash cite:Gamma1995} entsteht ein Verweis auf die Quelle, mehrere Quellen trennt man mit Komma: \texttt{\textbackslash cite:Gamma1995,Fowler2002}. Das Literaturverzeichnis am Ende enthält alle zitierten Quellen.
+
+Auch Quellen anderer Arten lassen sich zitieren, etwa eine Abschlussarbeit~\cite{Beispiel2025} oder ein technischer Bericht~\cite{Muster2024}.
+
+\subsubsection{Formalitäten}
+Titelseite, Autoren, Betreuer, Logo, Seitenbreite, Seitenumbrüche und Seitenzahlen stehen im Bereich \glqq Formalitäten\grqq{} und werden mit dem Projekt gespeichert. Das Logo wählt man über das Label eines Bildes, hier \texttt{fig:logo}.
+
+\section{Auswertung}
+
+\subsection{Messaufbau}
+Gemessen wurde die Dauer eines Builds für Dokumente unterschiedlicher Länge. Der Aufbau ist in Abbildung~\ref{fig:messaufbau} dargestellt.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{img/messaufbau.png}
+    \caption{Messaufbau im Labor}
+    \label{fig:messaufbau}
+\end{figure}
+
+
+\subsection{Ergebnisse}
+Tabelle~\ref{tab:zeiten} fasst die Messungen zusammen (\emph{Beispielwerte}, nicht real gemessen). Die mittlere Dauer berechnet sich aus
+\[
+  \bar{t} = \frac{1}{n} \sum_{i=1}^{n} t_i .
+\]
+
+\begin{table}[htbp]
+  \centering
+  \caption{Dauer eines Builds nach Dokumentlänge (Beispielwerte)}
+  \label{tab:zeiten}
+  \begin{tabular}{lrr}
+    \hline
+    Dokument & Seiten & Dauer in s \\
+    \hline
+    kurz   & 5   & 1{,}2 \\
+    mittel & 40  & 2{,}8 \\
+    lang   & 150 & 7{,}5 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{img/ergebnis.png}
+    \label{fig:ergebnis}
+\end{figure}
+
+
+\subsection{Diskussion}
+Die Dauer wächst etwa linear mit der Seitenzahl. Bei langen Dokumenten fällt der zweite \TeX-Lauf für das Literaturverzeichnis ins Gewicht; er wird nur ausgeführt, wenn Quellen zitiert werden.
+
+\section{Fazit und Ausblick}
+
+\subsection{Fazit}
+TeXlinr verbindet die Übersicht eines Gliederungseditors mit der Qualität von \LaTeX. Die Arbeit am Text, an den Abbildungen und an den Quellen findet in einem Programm statt.
+
+\subsection{Ausblick}
+Denkbar sind der Import vorhandener \texttt{.bib}-Dateien sowie Textvorschläge durch Sprachmodelle auf Basis der Transformer-Architektur~\cite{Vaswani2017}.
+
+
+\ifdefined\phantomsection\phantomsection\fi
+\addcontentsline{toc}{section}{\refname}
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,249 @@
+//! Erzeugung des vollständigen Dokuments (Java: `LATEXParser.exportTo` ohne Dateizugriffe).
+
+use super::bibtex;
+use super::cite::CitationExpander;
+use super::escape::escape_latex;
+use super::figures::FigureReferenceExpander;
+use crate::java;
+use crate::model::{
+    ImageMeta, LatexExportMode, LatexMetadata, LatexSettings, OutlineNode, PageBreakMode, Project,
+};
+
+/// Name der BibTeX-Datei neben der `.tex`-Datei (ohne Endung).
+pub const BIB_FILE: &str = "references";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GeneratedDocument {
+    /// Inhalt von `main.tex`.
+    pub tex: String,
+    /// Inhalt von `references.bib`, falls es brauchbare Quellen gibt.
+    pub bib: Option<String>,
+}
+
+/// Erzeugt `.tex` und `.bib`.
+///
+/// `images` sind die Bilder, die tatsächlich im Bilderordner liegen, in der Reihenfolge der
+/// Bibliothek (Dateiname ohne Beachtung der Groß-/Kleinschreibung, siehe
+/// [`crate::images::sort_like_java`]).
+pub fn generate(project: &Project, images: &[ImageMeta]) -> GeneratedDocument {
+    let settings = &project.formalities;
+    let sources = bibtex::usable(&project.sources);
+    let bib = (!sources.is_empty()).then(|| bibtex::write_usable(&sources));
+    let ctx = Context {
+        project,
+        settings,
+        images,
+        figures: FigureReferenceExpander::new(images),
+        citations: CitationExpander::new(&sources),
+        has_sources: !sources.is_empty(),
+    };
+    let body = ctx.body(&project.root);
+    let tex = match settings.mode {
+        LatexExportMode::Expert => ctx.expert_document(&settings.metadata, &body),
+        LatexExportMode::Standard => ctx.standard_document(&body),
+    };
+    GeneratedDocument { tex, bib }
+}
+
+struct Context<'a> {
+    project: &'a Project,
+    settings: &'a LatexSettings,
+    images: &'a [ImageMeta],
+    figures: FigureReferenceExpander<'a>,
+    citations: CitationExpander,
+    has_sources: bool,
+}
+
+impl Context<'_> {
+    fn body(&self, root: &OutlineNode) -> String {
+        let mut s = String::new();
+        for (i, child) in root.children.iter().enumerate() {
+            if i > 0 && self.settings.page_break_mode == PageBreakMode::BeforeEachSection {
+                s.push_str("\\clearpage\n\n");
+            }
+            self.node(child, 1, &mut s);
+        }
+        s
+    }
+
+    fn node(&self, node: &OutlineNode, level: usize, sb: &mut String) {
+        let command = match level {
+            1 => "section",
+            2 => "subsection",
+            _ => "subsubsection",
+        };
+        sb.push('\\');
+        sb.push_str(command);
+        sb.push('{');
+        sb.push_str(&node.title);
+        sb.push_str("}\n");
+        if !node.content.is_empty() && !java::is_blank(&node.content) {
+            sb.push_str(&self.figures.expand(&self.citations.expand(&node.content)));
+            sb.push('\n');
+        }
+        sb.push('\n');
+        for child in &node.children {
+            self.node(child, level + 1, sb);
+        }
+    }
+
+    fn standard_document(&self, body: &str) -> String {
+        let s = self.settings;
+        let authors: Vec<String> = s.metadata.autoren.iter().map(|a| escape_latex(a)).collect();
+        let mut tex = String::new();
+        tex.push_str(if s.is_a4() {
+            "\\documentclass[a4paper]{article}\n"
+        } else {
+            "\\documentclass{article}\n"
+        });
+        tex.push_str("\\usepackage{graphicx} % Required for inserting images\n");
+        tex.push_str("\\usepackage{float} % Platzierung [H] für Abbildungen\n");
+        if self.has_sources {
+            tex.push_str("\\usepackage{url} % \\url im Literaturverzeichnis\n");
+        }
+        tex.push_str("\\usepackage{listings} % Codeblöcke (lstlisting)\n");
+        tex.push_str("\\usepackage{amsmath}\n");
+        tex.push_str("\\usepackage{amssymb}\n");
+        if !s.is_a4() {
+            tex.push_str(&format!(
+                "\\usepackage[{}]{{geometry}}\n",
+                s.paper_options()
+            ));
+        }
+        tex.push_str(&format!(
+            "\\title{{{}}}\n",
+            escape_latex(self.project.title())
+        ));
+        tex.push_str(&format!("\\author{{{}}}\n", authors.join(" \\and ")));
+        tex.push_str("\\date{\\today}\n\n");
+        tex.push_str("\\begin{document}\n");
+        if !s.show_page_numbers {
+            tex.push_str("\\pagenumbering{gobble}\n");
+        }
+        tex.push_str("\\maketitle\n\n");
+        tex.push_str(body);
+        tex.push_str(&self.bibliography());
+        tex.push_str("\\end{document}\n");
+        tex
+    }
+
+    fn expert_document(&self, metadata: &LatexMetadata, body: &str) -> String {
+        let s = self.settings;
+        let mut tex = String::new();
+        tex.push_str(EXPERT_PREAMBLE_HEAD);
+        tex.push_str(&format!(
+            "\\geometry{{{}, margin=2.5cm}}\n\n",
+            s.paper_options()
+        ));
+        tex.push_str(EXPERT_PREAMBLE_TAIL);
+        tex.push_str("\\begin{document}\n\n");
+        if !s.show_page_numbers {
+            tex.push_str("\\pagenumbering{gobble}\n\n");
+        }
+        if s.cover_page {
+            tex.push_str(&self.title_page(metadata));
+            tex.push_str("\\newpage\n\n");
+            tex.push_str("\\thispagestyle{empty}\n");
+            tex.push_str("\\tableofcontents\n");
+            tex.push_str("\\newpage\n\n");
+            tex.push_str("\\setcounter{page}{1}\n\n");
+        }
+        tex.push_str(body);
+        tex.push_str(&self.bibliography());
+        tex.push_str("\\end{document}\n");
+        tex
+    }
+
+    fn title_page(&self, m: &LatexMetadata) -> String {
+        let mut sb = String::new();
+        sb.push_str("\\begin{titlepage}\n");
+        sb.push_str("\\vspace{-0.5cm}\n");
+        sb.push_str("\\hspace{-2.0cm}\n");
+        sb.push_str("\\begin{tabular}{p{8.0cm} p{8.0cm}}\n");
+        sb.push_str(&format!("  {} &\n", self.logo_command()));
+        sb.push_str("   \\parbox[b]{8.0cm}{\n");
+        sb.push_str(&format!(
+            "     {{\\large \t{} }}\\\\\n",
+            escape_latex(&m.fachbereich)
+        ));
+        sb.push_str(&format!(
+            "     {{\\large \t{} }}     \n",
+            escape_latex(&m.abteilung)
+        ));
+        sb.push_str("    } \\\\\n");
+        sb.push_str("   \\\\\n");
+        sb.push_str("   \\hline\n");
+        sb.push_str("\\end{tabular}\n");
+        sb.push_str("%\n");
+        sb.push_str("\\begin{center}\n");
+        sb.push_str("\\vspace{2.5cm}%\n");
+        sb.push_str("\\LARGE{\\textsc{ %\n");
+        let title = if java::is_blank(&m.titel) {
+            self.project.title()
+        } else {
+            &m.titel
+        };
+        sb.push_str(&format!("{}}}}}\\\\\n", escape_latex(title)));
+        sb.push_str("\\vspace{2.5cm}%\n");
+        sb.push_str("\\LARGE{\\textsc{%\n");
+        sb.push_str(&format!(
+            "{{{}}} % ODER: Projektarbeit\n",
+            escape_latex(&m.art_der_arbeit)
+        ));
+        sb.push_str("}}\\\\\n");
+        sb.push_str("\\vspace{2cm}%\n");
+        sb.push_str("\\large\n");
+        sb.push_str("Vorgelegt von\\\\\n");
+        for autor in &m.autoren {
+            sb.push_str(&format!("{} \\\\\n", escape_latex(autor)));
+        }
+        sb.push_str("\\vspace{1cm} \n");
+        sb.push_str(&format!("{}, \\today \\\\\n", escape_latex(&m.ort)));
+        sb.push_str("\\vspace{2.5cm}%\n");
+        sb.push_str("Betreut von\\\\ ");
+        let betreuer: Vec<String> = m.betreuer.iter().map(|b| escape_latex(b)).collect();
+        sb.push_str(&betreuer.join(" \\\\ "));
+        sb.push_str("\n\\end{center}\n");
+        sb.push_str("\\normalsize\n");
+        sb.push_str("\\end{titlepage}\n\n");
+        sb
+    }
+
+    /// Logo oben links auf der Titelseite (Java: `buildLogoCommand`).
+    fn logo_command(&self) -> String {
+        let label = &self.settings.logo_label;
+        if !label.is_empty() {
+            if let Some(entry) = self.images.iter().find(|e| &e.label == label) {
+                return format!(
+                    "\\includegraphics[width=6.0cm,height=3.0cm,keepaspectratio]{{{}}}",
+                    entry.latex_path()
+                );
+            }
+        }
+        "\\mbox{}".into()
+    }
+
+    fn bibliography(&self) -> String {
+        if !self.has_sources {
+            return String::new();
+        }
+        format!(
+            "\n\\ifdefined\\phantomsection\\phantomsection\\fi\n\\addcontentsline{{toc}}{{section}}{{\\refname}}\n\\bibliographystyle{{plain}}\n\\bibliography{{{BIB_FILE}}}\n\n"
+        )
+    }
+}
+
+/// Wörtlich aus `LATEXParser.buildExpertLatexDocument` bis vor `\geometry{…}`.
+const EXPERT_PREAMBLE_HEAD: &str = "\\documentclass[12pt]{article}\n\n\
+% ---- Encoding & Sprache ----\n\
+\\usepackage[utf8]{inputenc}\n\
+\\usepackage[T1]{fontenc}\n\
+\\usepackage[ngerman]{babel}\n\n\
+% ---- Grafiken, Farben, Layout ----\n\
+\\usepackage{graphicx}\n\
+\\usepackage{xcolor}\n\
+\\usepackage{geometry}\n\
+\\usepackage{calc}\n";
+
+/// Wörtlich aus `LATEXParser.buildExpertLatexDocument` nach `\geometry{…}` bis `\usepackage{hyperref}`.
+const EXPERT_PREAMBLE_TAIL: &str = include_str!("expert_preamble.tex");

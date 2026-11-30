@@ -1,0 +1,3 @@
+# Referenzdateien und eingebettete LaTeX-Texte müssen byte-genau bleiben.
+reference/** -text
+crates/texlinr-core/src/latex/*.tex -text
