@@ -55,8 +55,10 @@ jobs:
       - name: Linux-Abhängigkeiten
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
-            webkit2gtk-driver xvfb
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xvfb
+          # WebKitWebDriver: ab Ubuntu 26.04 heißt das Paket webkitgtk-webdriver.
+          sudo apt-get install -y webkitgtk-webdriver || sudo apt-get install -y webkit2gtk-driver
+          command -v WebKitWebDriver
       - run: cargo install tauri-driver --locked
       - run: npm ci
       - run: npx tauri build --debug --no-bundle
