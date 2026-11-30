@@ -38,6 +38,30 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  # End-to-End-Test der echten App über WebDriver (tauri-driver + WebKitWebDriver).
+  # Tauri bietet WebDriver nur unter Linux und Windows; macOS bleibt beim manuellen Test.
+  e2e:
+    name: End-to-End (Linux)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux-Abhängigkeiten
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            webkit2gtk-driver xvfb
+      - run: cargo install tauri-driver --locked
+      - run: npm ci
+      - run: npx tauri build --debug --no-bundle
+      - run: xvfb-run --auto-servernum node e2e/run.mjs
+
   # Installationspakete (Windows MSI/NSIS, macOS DMG für Apple Silicon).
   # Signierung und Notarisierung folgen in Phase F, sobald die Zertifikate als Secrets hinterlegt sind.
   bundle:
