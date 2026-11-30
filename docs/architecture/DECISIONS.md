@@ -67,7 +67,7 @@ Java ruft `latexmk`/`pdflatex` über den `PATH` auf und ergänzt unter macOS dre
 ### Aufruf
 - Gleiche Kommandozeilen wie in Java (latexmk-Weg, sonst pdflatex → bibtex/biber → pdflatex → pdflatex), **absolute Programmpfade** statt Namen, Kind-PATH = gefundener TeX-Ordner vorn + System-PATH (damit latexmk seine Hilfsprogramme findet).
 - **Windows:** Prozesse mit `CREATE_NO_WINDOW` (kein Konsolenfenster), in einem **Job Object**, damit beim Timeout (180 s) oder Abbruch der ganze Baum (latexmk → perl → pdflatex) beendet wird. Ist `latexmk --version` wegen fehlendem Perl nicht lauffähig, greift automatisch der Fallback ohne latexmk (wie in Java, nur jetzt mit Hinweis im TeX-Status).
-- **MiKTeX:** fehlende Pakete. Wir rufen MiKTeX mit `--enable-installer` auf, damit fehlende Pakete ohne Dialog nachinstalliert werden, wenn das in MiKTeX erlaubt ist. Das wird in Phase D mit einer frischen MiKTeX-Installation getestet, bevor es aktiv bleibt.
+- **MiKTeX:** fehlende Pakete. Erkennt die App MiKTeX, bekommt `pdflatex` die Option `--enable-installer` (bei latexmk über `-pdflatex="pdflatex --enable-installer %O %S"`), damit fehlende Pakete ohne Dialog nachinstalliert werden, sofern MiKTeX das erlaubt (umgesetzt in Phase E, `pdf/compiler.rs`). Der Test mit einer frischen MiKTeX-Installation unter Windows steht in der Abnahme-Checkliste (`docs/ABNAHME.md`).
 - **macOS/Linux:** eigene Prozessgruppe, beim Timeout `killpg`.
 - Keine Shell, keine freien Argumente aus dem Frontend, nur die Whitelist `latexmk`, `pdflatex`, `bibtex`, `biber`.
 
