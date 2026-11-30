@@ -1,55 +1,50 @@
-//! Echter PDF-Build mit der installierten TeX-Distribution.
+//! Echter PDF-Build mit der installierten TeX-Distribution, verglichen mit der Java-Version.
 //!
-//! Ist kein TeX installiert, wird der Test übersprungen (mit Hinweis). In CI ohne TeX läuft er
-//! also leer durch; lokal und im Entwicklungscontainer baut er die Referenzdokumente wirklich.
+//! Für jeden Referenzfall unter `reference/ref/*/build/main.tex` liegt in `pdf-result.txt` das
+//! Ergebnis des Java-Compilers (`OK` oder `FEHLER` plus Fehlerzeilen) und bei Erfolg in `pdf.txt`
+//! der Text des Java-PDFs (`pdftotext -layout`). Beides erzeugt `reference/java-harness/pdf-ref.sh`.
+//!
+//! Ist kein TeX installiert, wird der Test übersprungen (mit Hinweis). Fehlt `pdftotext`, wird nur
+//! Erfolg und Fehlerliste verglichen.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use texlinr_core::pdf::{compiler, detect};
 
-/// Diese Fälle müssen bauen.
-const CASES: &[&str] = &[
-    "aufbau",
-    "beispiel",
-    "beispiel-148mm",
-    "beispiel-21cm",
-    "beispiel-8inch",
-    "beispiel-ohne-logo",
-    "beispiel-ohne-seitenzahlen",
-    "beispiel-ohne-titelseite",
-    "beispiel-umbruch",
-    "minimal",
-];
+fn reference() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference")
+}
 
-/// Diese Fälle scheitern auch mit der Java-Version, weil der Inhalt absichtlich rohes LaTeX
-/// enthält (Notizen werden nicht escaped; `\glqq` gibt es nur mit babel in der Experten-Vorlage).
-/// Sie prüfen, dass Fehler sauber mit Zeilennummer gemeldet werden.
-const FAILING: &[(&str, &str)] = &[
-    (
-        "beispiel-standard",
-        "./main.tex:19: Undefined control sequence.",
-    ),
-    (
-        "sonderfaelle",
-        "./main.tex:195: Misplaced alignment tab character &.",
-    ),
-    (
-        "sonderfaelle-standard",
-        "./main.tex:16: Misplaced alignment tab character &.",
-    ),
-];
+/// Alle Fälle mit erzeugter `main.tex` und Java-Ergebnis.
+fn cases() -> Vec<String> {
+    let mut out: Vec<String> = fs::read_dir(reference().join("ref"))
+        .unwrap()
+        .filter_map(|e| {
+            let e = e.unwrap();
+            let p = e.path();
+            (p.join("build/main.tex").exists() && p.join("pdf-result.txt").exists())
+                .then(|| e.file_name().to_string_lossy().into_owned())
+        })
+        .collect();
+    out.sort();
+    out
+}
 
+/// Kopiert einen Fall wie `pdf-ref.sh` in ein leeres Verzeichnis.
 fn copy_case(case: &str, target: &Path) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference");
+    let root = reference();
     let build = root.join("ref").join(case).join("build");
     // Bildunterschriften werden wie in Java absichtlich nicht escaped (man darf dort LaTeX
     // schreiben). Die Referenzdaten enthalten zum Testen der Ausgabe rohe `&` und `%`; für den
-    // Build werden sie hier so geschrieben, wie ein Nutzer es tun müsste.
+    // Build werden sie hier so geschrieben, wie ein Nutzer es tun müsste. `\today` wird
+    // festgelegt, damit der Text unabhängig vom Tag vergleichbar ist.
     let tex = fs::read_to_string(build.join("main.tex"))
         .unwrap()
         .replace("Rust & Tauri", "Rust \\& Tauri")
-        .replace("mit 50%}", "mit 50\\%}");
+        .replace("mit 50%}", "mit 50\\%}")
+        .replace("\\today", "1. Januar 2026");
     fs::write(target.join("main.tex"), tex).unwrap();
     let bib = build.join("references.bib");
     if bib.exists() {
@@ -66,41 +61,66 @@ fn copy_case(case: &str, target: &Path) {
     }
 }
 
+fn pdftotext(pdf: &Path) -> Option<String> {
+    let out = Command::new("pdftotext")
+        .arg("-layout")
+        .arg(pdf)
+        .arg("-")
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
 #[test]
-fn builds_reference_documents() {
+fn builds_reference_documents_like_java() {
     let tex = detect::detect(None);
     if !tex.found() {
         eprintln!("Keine TeX-Installation gefunden – Build-Test übersprungen.");
         return;
     }
-    for case in CASES {
+    let all = cases();
+    assert!(all.len() >= 10, "Referenzfälle fehlen: {all:?}");
+    let mut text_compared = 0;
+    for case in &all {
+        let dir_ref = reference().join("ref").join(case);
+        let expected = fs::read_to_string(dir_ref.join("pdf-result.txt")).unwrap();
+        let mut lines = expected.lines();
+        let java_ok = lines.next() == Some("OK");
+        let java_errors: Vec<&str> = lines.collect();
+
         let dir = tempfile::tempdir().unwrap();
         copy_case(case, dir.path());
         let main = dir.path().join("main.tex");
         let result = compiler::compile(&main, &tex, None);
-        assert!(
-            result.success,
-            "{case}: Build fehlgeschlagen: {:?}",
+        assert_eq!(
+            result.success, java_ok,
+            "{case}: Erfolg weicht von Java ab, Fehler: {:?}",
             result.errors
         );
+        if !java_ok {
+            assert_eq!(result.errors, java_errors, "{case}: Fehlerliste");
+            assert!(!result.log.is_empty(), "{case}: Log fehlt");
+            continue;
+        }
         let pdf = result.pdf.expect("PDF-Pfad");
-        let bytes = fs::read(&pdf).unwrap();
-        assert!(bytes.starts_with(b"%PDF"), "{case}: keine PDF-Datei");
+        assert!(
+            fs::read(&pdf).unwrap().starts_with(b"%PDF"),
+            "{case}: keine PDF-Datei"
+        );
+        if let Some(text) = pdftotext(&pdf) {
+            let java = fs::read_to_string(dir_ref.join("pdf.txt")).unwrap();
+            assert!(text == java, "{case}: PDF-Text weicht von Java ab");
+            text_compared += 1;
+        }
 
         // Zweiter Lauf ohne Änderung nutzt die vorhandenen Hilfsdateien und klappt ebenso.
         let again = compiler::compile(&main, &tex, None);
         assert!(again.success, "{case}: zweiter Build fehlgeschlagen");
     }
-    for (case, first_error) in FAILING {
-        let dir = tempfile::tempdir().unwrap();
-        copy_case(case, dir.path());
-        let result = compiler::compile(&dir.path().join("main.tex"), &tex, None);
-        assert!(!result.success, "{case}: Build sollte scheitern");
-        assert_eq!(
-            result.errors.first().map(String::as_str),
-            Some(*first_error),
-            "{case}"
-        );
-        assert!(!result.log.is_empty(), "{case}: Log fehlt");
-    }
+    eprintln!(
+        "{} Fälle gebaut, {text_compared} PDF-Texte verglichen.",
+        all.len()
+    );
 }

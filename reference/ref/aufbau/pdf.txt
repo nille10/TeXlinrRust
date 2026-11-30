@@ -1,0 +1,56 @@
+                             Outliner
+
+                            1. Januar 2026
+
+
+1     Inhaltsverzeichnis
+2     1. Einleitung
+2.1    Motivation und Problemstellung
+2.2    Zielsetzung
+2.3    (Aufbau der Arbeit)
+
+3     2. Anforderungsanalyse und Konzeption
+3.1    Funktionale Anforderung (Use Cases)
+3.2    Nicht funktionale Anforderungen
+Erweiterbarkeit, ...
+
+3.3    Technologische Grundlagen
+3.4    Das Framework Java Swing
+3.5    Dateiformate zur Speicherung
+
+4     3. Architektur und Systementwurf
+4.1    Entwurfsmuster
+Model-View-Controller MVC
+
+
+
+
+                                  1
+5       4. Implementierung
+5.1     Umsetzung der Benutzeroberfläche mit Swing
+5.2     Darstellung von Baumstrukturen
+5.3     Event-Handling und Tastenkombinationen
+5.4     Umstrukturieren von Knoten
+5.4.1    Einrücken, Ausrücken von Knoten
+5.4.2    Drag and Drop
+5.4.3    Multi Select
+
+5.5     Laden und Speichern von Dokumenten
+5.6     Export als Latex
+
+6       Qualitätssicherung und Testing
+haben wir geskipped, ich weiß nicht ob wir dazu was schreiben sollten
+
+
+7       5. Fazit
+7.1     Zusammenfassung der Ergebnisse
+7.2     Mögliche Erweiterungen
+
+8       Literaturverzeichnis
+9       Eidenstattliche Erklärung
+
+
+
+
+                                      2
+
