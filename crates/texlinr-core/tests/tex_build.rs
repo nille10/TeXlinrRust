@@ -4,8 +4,10 @@
 //! Ergebnis des Java-Compilers (`OK` oder `FEHLER` plus Fehlerzeilen) und bei Erfolg in `pdf.txt`
 //! der Text des Java-PDFs (`pdftotext -layout`). Beides erzeugt `reference/java-harness/pdf-ref.sh`.
 //!
-//! Ist kein TeX installiert, wird der Test übersprungen (mit Hinweis). Fehlt `pdftotext`, wird nur
-//! Erfolg und Fehlerliste verglichen.
+//! Ist kein TeX installiert, wird der Test übersprungen (mit Hinweis). Der Textvergleich hängt von
+//! den Paketversionen der TeX-Distribution ab, mit der die Referenz erzeugt wurde; er läuft daher
+//! nur mit `TEXLINR_PDF_TEXT=1` (und vorhandenem `pdftotext`). Sonst werden Erfolg und
+//! Fehlerliste verglichen.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -62,6 +64,7 @@ fn copy_case(case: &str, target: &Path) {
 }
 
 fn pdftotext(pdf: &Path) -> Option<String> {
+    std::env::var_os("TEXLINR_PDF_TEXT").filter(|v| v == "1")?;
     let out = Command::new("pdftotext")
         .arg("-layout")
         .arg(pdf)
