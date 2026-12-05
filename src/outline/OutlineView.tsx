@@ -59,6 +59,14 @@ export function OutlineView() {
     startDrag(e, alreadySelected ? p.selection : [row.node.id], row.node.id, mods);
   };
 
+  /** Klick auf die leere Fläche unter oder neben den Einträgen hebt die Auswahl auf. */
+  const onBackgroundPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0 || editing !== null) return;
+    if ((e.target as HTMLElement).closest("[data-row], [data-outline-header], input, button")) return;
+    if (useProject.getState().selection.length > 0) select([], null);
+    treeRef.current?.focus({ preventScroll: true });
+  };
+
   /** Ziehen mit Zeigerereignissen (HTML5-Drag & Drop kollidiert unter Windows mit dem Datei-Drop). */
   const startDrag = (e: PointerEvent, ids: NodeId[], clicked: NodeId,
                      mods: { toggle: boolean; range: boolean }) => {
@@ -158,7 +166,7 @@ export function OutlineView() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
         <div className="min-w-max">
           <Header title={snapshot.title} columns={snapshot.columns} />
           <div
@@ -215,7 +223,7 @@ export function OutlineView() {
 /** Kopfzeile: Titel des Dokuments (ADR-005) und Spaltenköpfe (Java `ColumnHeader`). */
 function Header({ title, columns }: { title: string; columns: Column[] }) {
   return (
-    <div className="sticky top-0 z-10 flex h-7 border-b border-line bg-surface-2 text-[12px] font-semibold">
+    <div data-outline-header className="sticky top-0 z-10 flex h-7 border-b border-line bg-surface-2 text-[12px] font-semibold">
       <div className="flex min-w-[240px] flex-1 items-center">
         <EditableTitle value={title} label="Titel des Dokuments" onCommit={(t) => void A.setDocumentTitle(t)}
           className="px-3" />

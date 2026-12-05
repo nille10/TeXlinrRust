@@ -12,6 +12,8 @@ class NoResizeObserver {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= NoResizeObserver as unknown as typeof ResizeObserver;
+// jsdom scrollt nicht.
+Element.prototype.scrollIntoView ??= () => {};
 
 vi.mock("../lib/pdf", () => ({
   loadPdf: () => Promise.reject(new Error("kein pdf.js in Tests")),

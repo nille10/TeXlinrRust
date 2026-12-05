@@ -63,4 +63,17 @@ describe("AppShell", () => {
     expect(useView.getState().prompt).toEqual({ kind: "addColumn" });
     expect(screen.getByLabelText("Titel:")).toHaveValue("Neue Spalte");
   });
+
+  it("hebt die Auswahl beim Klick auf die leere Fläche der Gliederung auf", () => {
+    useProject.getState().load(snapshot);
+    render(<AppShell />);
+    useProject.getState().select([2]);
+    const tree = screen.getByRole("tree", { name: "Gliederung" });
+    // Klick auf eine Zeile wählt sie, Klick daneben (Baum ohne Zeile) hebt die Auswahl auf.
+    fireEvent.pointerDown(screen.getByText("Einleitung"), { button: 0 });
+    expect(useProject.getState().selection).toEqual([1]);
+    fireEvent.pointerDown(tree, { button: 0 });
+    expect(useProject.getState().selection).toEqual([]);
+    expect(screen.getByText("Kein Element ausgewählt")).toBeInTheDocument();
+  });
 });
