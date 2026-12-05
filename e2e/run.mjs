@@ -162,6 +162,27 @@ async function tests() {
     await waitFor("Eintrag entfernt", async () => (await fresh()) === before);
   });
 
+  await step("Klick auf leere Fläche der Gliederung hebt die Auswahl auf", async () => {
+    await click(await treeItem("Einleitung"));
+    await waitFor("Auswahl", async () => (await count("[role=treeitem][aria-selected=true]")) === 1);
+    // Ganz nach unten scrollen; der Leerraum unter der letzten Zeile liegt dann sichtbar.
+    const point = await exec(`const tree = document.querySelector('[data-outline-tree]');
+      const scroller = tree.parentElement.parentElement;
+      scroller.scrollTop = 1e6;
+      const r = tree.getBoundingClientRect();
+      const bottom = Math.min(r.bottom, scroller.getBoundingClientRect().bottom);
+      return { x: Math.round(r.left + 40), y: Math.round(bottom - 8) };`);
+    await wd("POST", s("/actions"), { actions: [{ type: "pointer", id: "maus", parameters: { pointerType: "mouse" },
+      actions: [
+        { type: "pointerMove", origin: "viewport", x: point.x, y: point.y },
+        { type: "pointerDown", button: 0 }, { type: "pointerUp", button: 0 },
+      ] }] });
+    await wd("DELETE", s("/actions"));
+    await waitFor("keine Auswahl", async () => (await count("[role=treeitem][aria-selected=true]")) === 0);
+    await waitFor("Notizfeld leer", async () =>
+      (await text("section[aria-label=Notiz] > div"))?.trim() === "Kein Element ausgewählt");
+  });
+
   await step("Bereiche wechseln: Bilder, Formalitäten, Quellen", async () => {
     await keys(KEY.ctrl, "2");
     await waitFor("4 Bilder", async () => (await count("[aria-label=Bilder] [role=option]")) === 4);
@@ -218,7 +239,7 @@ try {
 } finally {
   if (session) await wd("DELETE", s("")).catch(() => {});
   driver.kill();
-  if (!process.env.E2E_KEEP) rmSync(work, { recursive: true, force: true });
+  if (!process.env.E2E_KEEP) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   else console.log(`Arbeitsordner: ${work}`);
   if (windows) rmSync(configDir, { recursive: true, force: true });
 }
