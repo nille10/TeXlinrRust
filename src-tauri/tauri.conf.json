@@ -27,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis", "app", "dmg"],
+    "targets": ["msi", "nsis", "app", "dmg", "rpm"],
     "category": "Productivity",
     "shortDescription": "Outliner für wissenschaftliche Arbeiten mit LaTeX",
     "longDescription": "TeXlinr gliedert wissenschaftliche Arbeiten als Baum, erzeugt LaTeX und baut das PDF mit der lokal installierten TeX-Distribution.",
