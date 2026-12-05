@@ -99,6 +99,7 @@ impl Context<'_> {
         // ADR-003: Wie die Experten-Vorlage deutsch (Abbildung, Tabelle, Datum, \glqq);
         // die Java-Version lud hier kein babel.
         tex.push_str(STANDARD_BABEL);
+        tex.push_str(PARSKIP);
         tex.push_str("\\usepackage{graphicx} % Required for inserting images\n");
         tex.push_str("\\usepackage{float} % Platzierung [H] für Abbildungen\n");
         if self.has_sources {
@@ -257,11 +258,16 @@ fn title_line(text: &str) -> String {
 /// Zeile, die die Standard-Vorlage gegenüber Java zusätzlich enthält (ADR-003).
 pub const STANDARD_BABEL: &str = "\\usepackage[ngerman]{babel}\n";
 
+/// Absätze ohne Einzug, dafür mit Abstand (ADR-003, Wunsch des Nutzers). Steht in beiden
+/// Vorlagen direkt nach der `babel`-Zeile; die Java-Version rückte Absätze ein.
+pub const PARSKIP: &str = "\\usepackage{parskip} % Absätze ohne Einzug, mit Abstand\n";
+
 const EXPERT_PREAMBLE_HEAD: &str = "\\documentclass[12pt]{article}\n\n\
 % ---- Encoding & Sprache ----\n\
 \\usepackage[utf8]{inputenc}\n\
 \\usepackage[T1]{fontenc}\n\
-\\usepackage[ngerman]{babel}\n\n\
+\\usepackage[ngerman]{babel}\n\
+\\usepackage{parskip} % Absätze ohne Einzug, mit Abstand\n\n\
 % ---- Grafiken, Farben, Layout ----\n\
 \\usepackage{graphicx}\n\
 \\usepackage{xcolor}\n\

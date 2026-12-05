@@ -180,17 +180,21 @@ fn with_header(expected: &str, java_header: &str, title: &str, json: bool) -> St
 
 /// Die Standard-Vorlage lädt seit ADR-003 zusätzlich deutsches babel (direkt nach
 /// `\documentclass`); die Java-Ausgabe wird für den Vergleich entsprechend ergänzt.
+/// Außerdem folgt in beiden Vorlagen auf die `babel`-Zeile `\usepackage{parskip}`.
 fn with_standard_babel(expected: &str) -> String {
-    if expected.contains("{babel}") {
-        return expected.to_string();
-    }
-    let end = expected.find('\n').unwrap() + 1;
-    format!(
-        "{}{}{}",
-        &expected[..end],
-        latex::generator::STANDARD_BABEL,
-        &expected[end..]
-    )
+    let expected = if expected.contains("{babel}") {
+        expected.to_string()
+    } else {
+        let end = expected.find('\n').unwrap() + 1;
+        format!(
+            "{}{}{}",
+            &expected[..end],
+            latex::generator::STANDARD_BABEL,
+            &expected[end..]
+        )
+    };
+    let babel = latex::generator::STANDARD_BABEL;
+    expected.replacen(babel, &format!("{babel}{}", latex::generator::PARSKIP), 1)
 }
 
 fn java_header(input: &Path) -> String {

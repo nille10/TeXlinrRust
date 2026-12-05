@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use texlinr_core::export;
 use texlinr_core::formats::texlinr;
+use texlinr_core::latex;
 use texlinr_core::model::Project;
 use texlinr_core::outline_ops::History;
 use texlinr_core::pdf::{compiler, detect};
@@ -104,15 +105,22 @@ fn import_edit_save_open_export_build() {
     assert!(!copy.backup_dir().exists());
     assert!(project_dir::save_as(&located, &project, work.path(), "Kopie", GENERATOR).is_err());
 
-    // 5. LaTeX-Export aus der Kopie: identisch mit der Java-Ausgabe.
+    // 5. LaTeX-Export aus der Kopie: identisch mit der Java-Ausgabe (bis auf die
+    // `parskip`-Zeile nach `babel`, ADR-003).
     let entries = project_dir::refresh_images(&copy, &mut project).unwrap();
     let out = work.path().join("export");
     let tex_file = out.join("main.tex");
     assert!(export::conflicts(&project, &entries, &tex_file).is_empty());
     export::write_document(&project, &entries, &copy.image_dir(), &tex_file).unwrap();
     let java = reference.join("ref/beispiel/build");
+    let babel = latex::generator::STANDARD_BABEL;
+    let expected = fs::read_to_string(java.join("main.tex")).unwrap().replacen(
+        babel,
+        &format!("{babel}{}", latex::generator::PARSKIP),
+        1,
+    );
     assert!(
-        fs::read(&tex_file).unwrap() == fs::read(java.join("main.tex")).unwrap(),
+        fs::read_to_string(&tex_file).unwrap() == expected,
         "main.tex weicht von Java ab"
     );
     assert!(
