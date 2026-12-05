@@ -218,7 +218,7 @@ try {
 } finally {
   if (session) await wd("DELETE", s("")).catch(() => {});
   driver.kill();
-  if (!process.env.E2E_KEEP) rmSync(work, { recursive: true, force: true });
+  if (!process.env.E2E_KEEP) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   else console.log(`Arbeitsordner: ${work}`);
   if (windows) rmSync(configDir, { recursive: true, force: true });
 }
