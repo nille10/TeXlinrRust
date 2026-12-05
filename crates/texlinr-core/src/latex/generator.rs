@@ -96,6 +96,9 @@ impl Context<'_> {
         } else {
             "\\documentclass{article}\n"
         });
+        // ADR-003: Wie die Experten-Vorlage deutsch (Abbildung, Tabelle, Datum, \glqq);
+        // die Java-Version lud hier kein babel.
+        tex.push_str(STANDARD_BABEL);
         tex.push_str("\\usepackage{graphicx} % Required for inserting images\n");
         tex.push_str("\\usepackage{float} % Platzierung [H] für Abbildungen\n");
         if self.has_sources {
@@ -164,11 +167,11 @@ impl Context<'_> {
         sb.push_str("   \\parbox[b]{8.0cm}{\n");
         sb.push_str(&format!(
             "     {{\\large \t{} }}\\\\\n",
-            escape_latex(&m.fachbereich)
+            title_line(&m.fachbereich)
         ));
         sb.push_str(&format!(
             "     {{\\large \t{} }}     \n",
-            escape_latex(&m.abteilung)
+            title_line(&m.abteilung)
         ));
         sb.push_str("    } \\\\\n");
         sb.push_str("   \\\\\n");
@@ -195,13 +198,13 @@ impl Context<'_> {
         sb.push_str("\\large\n");
         sb.push_str("Vorgelegt von\\\\\n");
         for autor in &m.autoren {
-            sb.push_str(&format!("{} \\\\\n", escape_latex(autor)));
+            sb.push_str(&format!("{} \\\\\n", title_line(autor)));
         }
         sb.push_str("\\vspace{1cm} \n");
         sb.push_str(&format!("{}, \\today \\\\\n", escape_latex(&m.ort)));
         sb.push_str("\\vspace{2.5cm}%\n");
         sb.push_str("Betreut von\\\\ ");
-        let betreuer: Vec<String> = m.betreuer.iter().map(|b| escape_latex(b)).collect();
+        let betreuer: Vec<String> = m.betreuer.iter().map(|b| title_line(b)).collect();
         sb.push_str(&betreuer.join(" \\\\ "));
         sb.push_str("\n\\end{center}\n");
         sb.push_str("\\normalsize\n");
@@ -234,6 +237,26 @@ impl Context<'_> {
 }
 
 /// Wörtlich aus `LATEXParser.buildExpertLatexDocument` bis vor `\geometry{…}`.
+/// Eine Zeile der Titelseite, die auf `\\` folgt oder mit `\\` endet (ADR-003, Abweichung von
+/// Java). Leer bräche LaTeX mit „There's no line here to end“ ab, deshalb steht dann `\mbox{}`
+/// da. Beginnt der Text mit `[`, läse LaTeX ihn als Abstandsangabe des vorigen `\\`
+/// („Missing number“); ein vorangestelltes `{}` verhindert das. Sonst bleibt die Ausgabe wie in
+/// Java.
+fn title_line(text: &str) -> String {
+    if java::is_blank(text) {
+        return "\\mbox{}".into();
+    }
+    let escaped = escape_latex(text);
+    if escaped.starts_with('[') {
+        format!("{{}}{escaped}")
+    } else {
+        escaped
+    }
+}
+
+/// Zeile, die die Standard-Vorlage gegenüber Java zusätzlich enthält (ADR-003).
+pub const STANDARD_BABEL: &str = "\\usepackage[ngerman]{babel}\n";
+
 const EXPERT_PREAMBLE_HEAD: &str = "\\documentclass[12pt]{article}\n\n\
 % ---- Encoding & Sprache ----\n\
 \\usepackage[utf8]{inputenc}\n\

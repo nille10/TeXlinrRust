@@ -127,3 +127,57 @@ fn builds_reference_documents_like_java() {
         all.len()
     );
 }
+
+/// Leere Felder der Titelseite, Platzhalter in eckigen Klammern und `\glqq` in der
+/// Standard-Vorlage dürfen den Build nicht brechen (ADR-003; die Java-Version brach hier mit „There's no line here to end“ bzw.
+/// „Missing number“ ab).
+#[test]
+fn title_page_fields_and_german_quotes_build() {
+    use texlinr_core::latex;
+    use texlinr_core::model::{LatexExportMode, OutlineNode, Project};
+
+    let mut project = Project::new("Arbeit");
+    project
+        .root
+        .children
+        .push(OutlineNode::new(1, "Einleitung"));
+    let f = &mut project.formalities;
+    f.mode = LatexExportMode::Expert;
+    f.cover_page = true;
+    f.metadata.fachbereich = String::new();
+    f.metadata.abteilung = String::new();
+    f.metadata.ort = String::new();
+    f.metadata.autoren = vec![String::new(), "[Vorname Nachname]".into()];
+    f.metadata.betreuer = vec!["[Prof. Dr. X]".into(), " ".into()];
+    let doc = latex::generate(&project, &[]);
+    assert!(doc.tex.contains("{\\large \t\\mbox{} }\\\\"), "{}", doc.tex);
+    assert!(doc
+        .tex
+        .contains("Vorgelegt von\\\\\n\\mbox{} \\\\\n{}[Vorname Nachname] \\\\\n"));
+    assert!(doc
+        .tex
+        .contains("Betreut von\\\\ {}[Prof. Dr. X] \\\\ \\mbox{}\n"));
+
+    // Die Standard-Vorlage lädt deutsches babel (ADR-003), `\glqq` funktioniert also auch dort.
+    project.root.children[0].content = "\\glqq Zitat\\grqq{}".into();
+    project.formalities.mode = LatexExportMode::Standard;
+    let standard = latex::generate(&project, &[]);
+    assert!(standard.tex.contains("\\usepackage[ngerman]{babel}"));
+
+    let tex = detect::detect(None);
+    if !tex.found() {
+        eprintln!("Keine TeX-Installation gefunden – Build übersprungen.");
+        return;
+    }
+    for (mode, doc) in [("Experte", doc), ("Standard", standard)] {
+        let dir = tempfile::tempdir().unwrap();
+        let main = dir.path().join("main.tex");
+        fs::write(&main, &doc.tex).unwrap();
+        let result = compiler::compile(&main, &tex, None);
+        assert!(
+            result.success,
+            "{mode}: Build fehlgeschlagen: {:?}",
+            result.errors
+        );
+    }
+}

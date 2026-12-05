@@ -96,6 +96,11 @@ Bleibt wie in der Analyse beschrieben eine spätere Option (z. B. als Rückfall,
 | JSON-Import verliert den Spaltentyp aus `headerColumns` | Typ aus den Knotenwerten übernehmen, sonst Textfeld |
 | Unbekannter Spaltentyp in XML bricht das Laden ab | Spalte wird als Textfeld übernommen, mit Hinweis |
 | Wurzeltitel (= `\title{}` der Standard-Vorlage) nicht editierbar | **offen**, siehe ADR-005 |
+| Leeres Feld auf der Titelseite (Fachbereich, Abteilung, Autor, Betreuer) bricht den Build ab („There's no line here to end“) | leeres Feld wird als `\mbox{}` geschrieben (gefunden im Test des Nutzers, 5.12.2026) |
+| Autor oder Betreuer, der mit `[` beginnt, bricht den Build ab („Missing number“, LaTeX liest es als Abstand von `\\`) | `{}` davor |
+| Standard-Vorlage lädt kein deutsches `babel`: `\glqq` & Co. fehlen, „Figure“/„Contents“ statt „Abbildung“/„Inhaltsverzeichnis“ | lädt `\usepackage[ngerman]{babel}` direkt nach `\documentclass` (Entscheidung des Nutzers, 5.12.2026) |
+
+Die letzten drei Punkte ändern die `.tex`-Ausgabe gegenüber Java; der Golden-Master-Test ergänzt die Java-Referenz für die Standard-Vorlage um die `babel`-Zeile, leere Felder und `[` kommen in den Referenzdaten nicht vor.
 
 **Bewusst nicht geändert** (würde die `.tex`-Ausgabe verändern): Abschnittstitel werden weiter nicht escaped. Stattdessen warnt die Gliederung bei `& % $ # _ { } ~ ^` in einem Titel.
 
