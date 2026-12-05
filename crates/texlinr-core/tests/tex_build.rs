@@ -128,11 +128,11 @@ fn builds_reference_documents_like_java() {
     );
 }
 
-/// Leere Felder der Titelseite und Platzhalter in eckigen Klammern dürfen den Build nicht
-/// brechen (ADR-003; die Java-Version brach hier mit „There's no line here to end“ bzw.
+/// Leere Felder der Titelseite, Platzhalter in eckigen Klammern und `\glqq` in der
+/// Standard-Vorlage dürfen den Build nicht brechen (ADR-003; die Java-Version brach hier mit „There's no line here to end“ bzw.
 /// „Missing number“ ab).
 #[test]
-fn title_page_with_empty_fields_and_brackets_builds() {
+fn title_page_fields_and_german_quotes_build() {
     use texlinr_core::latex;
     use texlinr_core::model::{LatexExportMode, OutlineNode, Project};
 
@@ -158,14 +158,26 @@ fn title_page_with_empty_fields_and_brackets_builds() {
         .tex
         .contains("Betreut von\\\\ {}[Prof. Dr. X] \\\\ \\mbox{}\n"));
 
+    // Die Standard-Vorlage lädt deutsches babel (ADR-003), `\glqq` funktioniert also auch dort.
+    project.root.children[0].content = "\\glqq Zitat\\grqq{}".into();
+    project.formalities.mode = LatexExportMode::Standard;
+    let standard = latex::generate(&project, &[]);
+    assert!(standard.tex.contains("\\usepackage[ngerman]{babel}"));
+
     let tex = detect::detect(None);
     if !tex.found() {
         eprintln!("Keine TeX-Installation gefunden – Build übersprungen.");
         return;
     }
-    let dir = tempfile::tempdir().unwrap();
-    let main = dir.path().join("main.tex");
-    fs::write(&main, &doc.tex).unwrap();
-    let result = compiler::compile(&main, &tex, None);
-    assert!(result.success, "Build fehlgeschlagen: {:?}", result.errors);
+    for (mode, doc) in [("Experte", doc), ("Standard", standard)] {
+        let dir = tempfile::tempdir().unwrap();
+        let main = dir.path().join("main.tex");
+        fs::write(&main, &doc.tex).unwrap();
+        let result = compiler::compile(&main, &tex, None);
+        assert!(
+            result.success,
+            "{mode}: Build fehlgeschlagen: {:?}",
+            result.errors
+        );
+    }
 }

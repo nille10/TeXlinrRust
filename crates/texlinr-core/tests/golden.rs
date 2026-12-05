@@ -178,6 +178,21 @@ fn with_header(expected: &str, java_header: &str, title: &str, json: bool) -> St
     }
 }
 
+/// Die Standard-Vorlage lädt seit ADR-003 zusätzlich deutsches babel (direkt nach
+/// `\documentclass`); die Java-Ausgabe wird für den Vergleich entsprechend ergänzt.
+fn with_standard_babel(expected: &str) -> String {
+    if expected.contains("{babel}") {
+        return expected.to_string();
+    }
+    let end = expected.find('\n').unwrap() + 1;
+    format!(
+        "{}{}{}",
+        &expected[..end],
+        latex::generator::STANDARD_BABEL,
+        &expected[end..]
+    )
+}
+
 fn java_header(input: &Path) -> String {
     let text = fs::read_to_string(input).unwrap();
     if input.extension().unwrap() == "json" {
@@ -225,7 +240,7 @@ fn outputs_match_java_byte_for_byte() {
             name,
             "main.tex",
             &doc.tex,
-            &read(out.join("build/main.tex")),
+            &with_standard_babel(&read(out.join("build/main.tex"))),
         );
         let bib_path = out.join("build/references.bib");
         match (&doc.bib, bib_path.exists()) {

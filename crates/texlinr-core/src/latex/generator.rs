@@ -96,6 +96,9 @@ impl Context<'_> {
         } else {
             "\\documentclass{article}\n"
         });
+        // ADR-003: Wie die Experten-Vorlage deutsch (Abbildung, Tabelle, Datum, \glqq);
+        // die Java-Version lud hier kein babel.
+        tex.push_str(STANDARD_BABEL);
         tex.push_str("\\usepackage{graphicx} % Required for inserting images\n");
         tex.push_str("\\usepackage{float} % Platzierung [H] für Abbildungen\n");
         if self.has_sources {
@@ -250,6 +253,9 @@ fn title_line(text: &str) -> String {
         escaped
     }
 }
+
+/// Zeile, die die Standard-Vorlage gegenüber Java zusätzlich enthält (ADR-003).
+pub const STANDARD_BABEL: &str = "\\usepackage[ngerman]{babel}\n";
 
 const EXPERT_PREAMBLE_HEAD: &str = "\\documentclass[12pt]{article}\n\n\
 % ---- Encoding & Sprache ----\n\
