@@ -1,0 +1,59 @@
+name: Website
+
+# Baut die Projekt-Website aus website/ und veröffentlicht sie auf GitHub Pages.
+# Läuft bei Änderungen an der Website, bei jedem neuen Release (damit die Download-Seite
+# die neueste Version kennt) und auf Knopfdruck.
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/pages.yml"]
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Website bauen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Neueste Version eintragen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site
+          cp -r website/. _site/
+          # Ohne Release (oder bei einem Fehler) bleibt latest.json leer; die Seite
+          # verlinkt dann auf die Release-Übersicht.
+          if gh api "repos/${{ github.repository }}/releases/latest" \
+               --jq '{tag_name, name, html_url, published_at, assets: [.assets[] | {name, size, browser_download_url}]}' \
+               > _site/latest.json; then
+            echo "Neueste Version: $(jq -r .tag_name _site/latest.json)"
+          else
+            echo '{}' > _site/latest.json
+            echo "Noch kein Release vorhanden."
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Veröffentlichen
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
