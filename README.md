@@ -33,19 +33,13 @@ npm run tauri build    # Installationspaket
 | `src-tauri` | Tauri-App: Befehle, Menü, Einstellungen, Logging |
 | `src` | Oberfläche (React, TypeScript, Tailwind) |
 | `docs` | Analyse und Architekturentscheidungen |
-| `website` | Projekt-Website (GitHub Pages): Start, Download, Handbuch |
 
 Logs liegen im App-Datenordner unter `logs/`; die Stufe lässt sich mit `TEXLINR_LOG=debug` erhöhen.
 
 ## Website
 
-Die Projekt-Website liegt in `website/` (reines HTML/CSS/JS, kein Build-Schritt) und wird von
-`.github/workflows/pages.yml` auf GitHub Pages veröffentlicht: bei Änderungen an `website/` auf `main`,
-bei jedem neuen Release und von Hand über „Run workflow“. Beim Deploy schreibt der Workflow die
-neueste Version nach `latest.json`; die Download-Seite ordnet die Release-Dateien danach Windows,
-macOS und Linux zu. Den Spendenlink trägt man in `website/site.js` unter `donateUrl` ein.
-
-Lokal ansehen: `python3 -m http.server -d website`.
+Die Projekt-Website (Start, Download, Handbuch) liegt im eigenen Branch `gh-pages` und wird von
+GitHub Pages direkt aus diesem Branch ausgeliefert. Sie ist deshalb nicht Teil von `main`.
 
 ## Lizenz
 
