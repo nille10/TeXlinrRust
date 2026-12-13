@@ -238,10 +238,22 @@ try {
   console.error(e);
 } finally {
   if (session) await wd("DELETE", s("")).catch(() => {});
+  // Erst warten, bis tauri-driver (und mit ihm die App) beendet ist: Sonst schreibt die App beim
+  // Beenden noch in den Arbeitsordner (z. B. Mesa-Shader-Cache), während wir ihn löschen.
+  const exited = new Promise((done) => driver.once("exit", done));
   driver.kill();
-  if (!process.env.E2E_KEEP) rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await Promise.race([exited, new Promise((done) => setTimeout(done, 5_000))]);
+  // Aufräumen darf das Ergebnis nicht kippen: Reste im Temp-Ordner sind nur eine Warnung.
+  const cleanup = (dir) => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (e) {
+      console.warn(`Warnung: ${dir} konnte nicht gelöscht werden (${e.code ?? e.message}).`);
+    }
+  };
+  if (!process.env.E2E_KEEP) cleanup(work);
   else console.log(`Arbeitsordner: ${work}`);
-  if (windows) rmSync(configDir, { recursive: true, force: true });
+  if (windows) cleanup(configDir);
 }
 process.exit(exitCode);
 
