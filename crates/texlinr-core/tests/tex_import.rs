@@ -120,7 +120,11 @@ fn imports_texstudio_example() {
          \\newcommand{\\R}{\\mathbb{R}}\n\
          \\newcommand{\\N}{\\mathbb{N}}\n\
          \\newcommand{\\abs}[1]{\\left\\lvert #1 \\right\\rvert}\n\
-         \\DeclareMathOperator{\\grad}{grad}"
+         \\DeclareMathOperator{\\grad}{grad}\n\
+         \\lstset{\n  basicstyle=\\ttfamily\\small,\n  keywordstyle=\\color{blue!70!black}\\bfseries,\n  \
+         commentstyle=\\color{green!50!black}\\itshape,\n  stringstyle=\\color{red!60!black},\n  \
+         numbers=left, numberstyle=\\tiny\\color{gray},\n  frame=single, breaklines=true,\n  \
+         literate={ä}{{\\\"a}}1 {ö}{{\\\"o}}1 {ü}{{\\\"u}}1 {ß}{{\\ss}}1\n}"
     );
     assert!(p.root.children[0]
         .content
@@ -165,9 +169,7 @@ fn imports_texstudio_example() {
     // Wieder exportiert: kein \maketitle doppelt, eigene Präambel vor \begin{document}.
     let doc = latex::generate(p, &[]);
     assert_eq!(doc.tex.matches("\\maketitle").count(), 1);
-    assert!(doc
-        .tex
-        .contains("\\DeclareMathOperator{\\grad}{grad}\n\n\\begin{document}\n"));
+    assert!(doc.tex.contains("{ß}{{\\ss}}1\n}\n\n\\begin{document}\n"));
     assert!(doc.tex.contains("\\date{\\today}"));
 }
 

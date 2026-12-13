@@ -233,7 +233,13 @@ const EXPERT_PACKAGES: [&str; 12] = [
 ];
 
 /// Präambel-Befehle, die der Text braucht und die deshalb wörtlich übernommen werden.
-const KEPT_COMMANDS: [(&str, &str); 11] = [
+const KEPT_COMMANDS: [(&str, &str); 16] = [
+    // Aussehen von Codeblöcken: sichtbarer Teil des Inhalts, deshalb übernommen.
+    ("lstset", "m"),
+    ("lstdefinestyle", "mm"),
+    ("lstdefinelanguage", "omom"),
+    ("definecolor", "mmm"),
+    ("colorlet", "mm"),
     ("usetikzlibrary", "m"),
     ("usepgfplotslibrary", "m"),
     ("pgfplotsset", "m"),
