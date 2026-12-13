@@ -2,7 +2,7 @@
  * Alle Befehle der App an einer Stelle. Menü, Werkzeugleiste und Tastenkürzel rufen dieselben
  * Funktionen auf (Java: `FileActions`, `OutlineActions`, `EditActions`, `BuildAction`).
  */
-import { inTauri, ipc, type OutlineUpdate, type Snapshot } from "../lib/ipc";
+import { inTauri, ipc, type ImportReport, type OutlineUpdate, type Snapshot } from "../lib/ipc";
 import { reportError } from "../lib/errors";
 import { flushPending } from "../lib/pending";
 import { useBuild } from "../state/build";
@@ -71,7 +71,16 @@ export async function openRecent(path: string) {
 
 export async function importLegacy() {
   await flushPending();
-  const report = await guarded(() => ipc.projectImport(), "Import fehlgeschlagen");
+  showImportReport(await guarded(() => ipc.projectImport(), "Import fehlgeschlagen"));
+}
+
+/** Neues Projekt aus einer .tex-Datei (Gegenstück zum LaTeX-Export). */
+export async function importTex() {
+  await flushPending();
+  showImportReport(await guarded(() => ipc.projectImportTex(), "Import fehlgeschlagen"));
+}
+
+function showImportReport(report: ImportReport | null | undefined) {
   if (!report) return;
   loaded(report.snapshot);
   if (report.warnings.length > 0 || report.copiedImages.length > 0) {

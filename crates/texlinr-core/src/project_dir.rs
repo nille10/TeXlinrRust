@@ -252,6 +252,84 @@ pub fn import_legacy(
     })
 }
 
+/// Endungen, unter denen ein Bild ohne Endung in `\includegraphics` gesucht wird (wie
+/// pdfLaTeX).
+const GRAPHICS_EXTENSIONS: [&str; 6] = ["pdf", "png", "jpg", "jpeg", "gif", "bmp"];
+
+/// Sucht das Bild zu einem Pfad aus `\includegraphics`, relativ zum Ordner der `.tex`-Datei.
+fn find_graphic(dir: &Path, written: &str) -> Option<PathBuf> {
+    let written = written.trim().trim_matches('"');
+    if written.is_empty() || written.contains('\0') {
+        return None;
+    }
+    let base = dir.join(written);
+    if base.is_file() {
+        return Some(base);
+    }
+    GRAPHICS_EXTENSIONS
+        .iter()
+        .map(|ext| PathBuf::from(format!("{}.{ext}", base.display())))
+        .find(|p| p.is_file())
+}
+
+/// Importiert eine `.tex`-Datei in einen neuen Projektordner (siehe [`latex::import`]).
+/// Gefundene Bilder werden in den Bilderordner kopiert; fehlende stehen trotzdem in der
+/// Bibliothek, damit man sie unter demselben Namen nachreichen kann.
+///
+/// [`latex::import`]: crate::latex::import
+pub fn import_tex(
+    file: &Path,
+    parent: &Path,
+    name: &str,
+    generator: &str,
+) -> CoreResult<ImportResult> {
+    let bytes = fs::read(file).map_err(|e| CoreError::io(file, e))?;
+    let mut warnings = Vec::new();
+    let text = match String::from_utf8(bytes) {
+        Ok(t) => t,
+        Err(e) => {
+            // Ältere Dateien sind oft Latin-1; jedes Byte ist dort ein Zeichen.
+            warnings.push(
+                "Die Datei ist nicht UTF-8-kodiert und wurde als Latin-1 gelesen. Umlaute bitte \
+                 prüfen."
+                    .to_string(),
+            );
+            e.into_bytes().iter().map(|&b| b as char).collect()
+        }
+    };
+    let dir = file.parent().unwrap_or(Path::new("."));
+    let fallback = file
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| name.to_string());
+    let imported = crate::latex::import::import(&text, &fallback, &|w| find_graphic(dir, w));
+    let mut project = imported.project;
+    warnings.extend(imported.warnings);
+    let paths = create(parent, name, &project, generator)?;
+    let mut copied = Vec::new();
+    for image in &imported.images {
+        let Some(source) = &image.source else {
+            continue;
+        };
+        let target = paths.image_dir().join(&image.meta.file_name);
+        match images::copy_or_convert(source, &target) {
+            Ok(()) => copied.push(image.meta.file_name.clone()),
+            Err(err) => warnings.push(format!(
+                "Das Bild „{}“ konnte nicht übernommen werden: {err}",
+                image.written
+            )),
+        }
+    }
+    images::refresh(&mut project, &paths.image_dir())?;
+    save(&paths, &project, generator)?;
+    Ok(ImportResult {
+        paths,
+        project,
+        warnings,
+        copied_images: copied,
+    })
+}
+
 fn is_label_used(project: &Project, label: &str) -> bool {
     if label.is_empty() {
         return false;
@@ -460,5 +538,40 @@ mod tests {
         assert!(contains_reference("a \\fig:x.", "fig:x"));
         assert!(!contains_reference("a \\fig:xy", "fig:x"));
         assert!(!contains_reference("a \\\\fig:x", "fig:x"));
+    }
+
+    #[test]
+    fn imports_tex_with_images() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("quelle");
+        fs::create_dir_all(src.join("bilder")).unwrap();
+        fs::write(src.join("bilder").join("Foto 1.png"), b"png").unwrap();
+        fs::write(
+            src.join("arbeit.tex"),
+            "\\documentclass{article}\n\\usepackage{tikz}\n\\author{A}\n\\begin{document}\n\
+             \\section{Bilder}\n\\begin{figure}[h]\n\\centering\n\
+             \\includegraphics[width=0.6\\textwidth]{bilder/Foto 1}\n\\caption{Eins}\n\
+             \\label{fig:eins}\n\\end{figure}\n\\includegraphics{fehlt.jpg}\n\\end{document}\n",
+        )
+        .unwrap();
+        let result = import_tex(&src.join("arbeit.tex"), dir.path(), "Arbeit", "test").unwrap();
+        assert_eq!(result.copied_images, vec!["Foto_1.png"]);
+        assert_eq!(
+            fs::read(result.paths.image_dir().join("Foto_1.png")).unwrap(),
+            b"png"
+        );
+        let p = open(&result.paths).unwrap();
+        assert_eq!(p.root.title, "arbeit");
+        assert_eq!(p.formalities.metadata.autoren, vec!["A"]);
+        let node = &p.root.children[0];
+        assert_eq!(node.content, "\\fig:eins\n\\includegraphics{img/fehlt.jpg}");
+        let foto = p.image("Foto_1.png").unwrap();
+        assert_eq!((foto.label.as_str(), foto.width_percent), ("fig:eins", 60));
+        assert!(
+            p.image("fehlt.jpg").is_some(),
+            "fehlende Bilder bleiben in der Bibliothek"
+        );
+        assert!(result.warnings.iter().any(|w| w.contains("fehlt.jpg")));
+        assert!(result.warnings.iter().any(|w| w.contains("tikz")));
     }
 }

@@ -119,7 +119,7 @@ impl Context<'_> {
             escape_latex(self.project.title())
         ));
         tex.push_str(&format!("\\author{{{}}}\n", authors.join(" \\and ")));
-        tex.push_str("\\date{\\today}\n\n");
+        tex.push_str(&format!("\\date{{{}}}\n\n", date(&s.metadata)));
         tex.push_str("\\begin{document}\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n");
@@ -202,7 +202,7 @@ impl Context<'_> {
             sb.push_str(&format!("{} \\\\\n", title_line(autor)));
         }
         sb.push_str("\\vspace{1cm} \n");
-        sb.push_str(&format!("{}, \\today \\\\\n", escape_latex(&m.ort)));
+        sb.push_str(&format!("{}, {} \\\\\n", escape_latex(&m.ort), date(m)));
         sb.push_str("\\vspace{2.5cm}%\n");
         sb.push_str("Betreut von\\\\ ");
         let betreuer: Vec<String> = m.betreuer.iter().map(|b| title_line(b)).collect();
@@ -234,6 +234,15 @@ impl Context<'_> {
         format!(
             "\n\\ifdefined\\phantomsection\\phantomsection\\fi\n\\addcontentsline{{toc}}{{section}}{{\\refname}}\n\\bibliographystyle{{plain}}\n\\bibliography{{{BIB_FILE}}}\n\n"
         )
+    }
+}
+
+/// Datum des Dokuments: `\today`, solange keins eingetragen ist (wie in Java immer).
+fn date(m: &LatexMetadata) -> String {
+    if java::is_blank(&m.datum) {
+        "\\today".into()
+    } else {
+        escape_latex(java::trim(&m.datum))
     }
 }
 

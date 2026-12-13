@@ -1,4 +1,4 @@
-import { FileInput, FolderClosed, FolderOpen, FolderPlus, X } from "lucide-react";
+import { FileCode, FileInput, FolderClosed, FolderOpen, FolderPlus, X } from "lucide-react";
 import logo from "./logo.png";
 import { Button } from "../components/Button";
 import { ipc } from "../lib/ipc";
@@ -34,6 +34,9 @@ export function StartScreen() {
           </Button>
           <Button icon={<FileInput size={15} />} className="h-8 justify-center" onClick={() => void A.importLegacy()}>
             Aus TeXlinr 1.x importieren (XML/JSON)…
+          </Button>
+          <Button icon={<FileCode size={15} />} className="h-8 justify-center" onClick={() => void A.importTex()}>
+            LaTeX-Datei importieren (.tex)…
           </Button>
         </div>
         {recent.length > 0 && (

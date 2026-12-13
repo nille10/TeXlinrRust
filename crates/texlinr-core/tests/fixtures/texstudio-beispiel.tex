@@ -1,0 +1,320 @@
+% ============================================================
+%  Beispieldokument zum Ausprobieren von TeXstudio
+%  Kompilieren: F5 (Erstellen & Anzeigen) – am besten mit pdfLaTeX
+%  Tipp: Zweimal kompilieren, damit Inhaltsverzeichnis und
+%        Querverweise stimmen.
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Sprache & Schrift ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ---------- Seitenlayout ----------
+\usepackage[margin=2.5cm]{geometry}
+
+% ---------- Mathematik ----------
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% ---------- Tabellen ----------
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+
+% ---------- Grafik, Farben, Code ----------
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{listings}
+
+% ---------- Links (immer zuletzt laden) ----------
+\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal]{hyperref}
+
+% ---------- Theorem-Umgebungen ----------
+\theoremstyle{plain}
+\newtheorem{satz}{Satz}[section]
+\theoremstyle{definition}
+\newtheorem{definition}[satz]{Definition}
+\theoremstyle{remark}
+\newtheorem*{bemerkung}{Bemerkung}
+
+% ---------- Eigene Befehle ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\DeclareMathOperator{\grad}{grad}
+
+% ---------- Code-Stil ----------
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!50!black}\itshape,
+  stringstyle=\color{red!60!black},
+  numbers=left, numberstyle=\tiny\color{gray},
+  frame=single, breaklines=true,
+  literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {ß}{{\ss}}1
+}
+
+\title{Ein Beispieldokument für \TeX studio}
+\author{Max Mustermann}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Dieses Dokument zeigt typische Elemente eines \LaTeX-Dokuments:
+  Formeln, Theoreme, Tabellen, Listen, Grafiken und Quellcode.
+  Es eignet sich zum Ausprobieren der Funktionen von \TeX studio.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Text und Listen}
+% ============================================================
+
+Normaler Text kann \textbf{fett}, \textit{kursiv}, \underline{unterstrichen}
+oder in \texttt{Schreibmaschinenschrift} \underline{gesetzt$$$ $$$} werden. Auch
+
+\textcolor{red}{Farben} sind möglich. Deutsche Umlaute wie ä, ö, ü und ß
+funktionieren direkt, ebenso „deutsche Anführungszeichen“.
+
+\cos\cot\liminf\amalg
+
+
+\subsection{Aufzählungen}
+
+\begin{itemize}
+  \item Ein Punkt
+  \item Noch ein Punkt
+  \begin{itemize}
+    \item Ein Unterpunkt
+  \end{itemize}
+\end{itemize}
+
+\begin{enumerate}
+  \item Erstens
+  \item Zweitens
+  \item Drittens
+\end{enumerate}
+
+\begin{description}
+  \item[Begriff] Eine Erklärung des Begriffs.
+  \item[\LaTeX] Ein Textsatzsystem.
+\end{description}
+
+% ============================================================
+\section{Mathematische Formeln}
+% ============================================================
+
+\subsection{Formeln im Text und abgesetzt}
+
+Im Fließtext schreibt man Formeln wie $a^2 + b^2 = c^2$ oder
+$e^{i\pi} + 1 = 0$. Abgesetzte Formeln mit Nummer:
+\begin{equation}
+  \int_{-\infty}^{\infty} e^{-x^2}\,\mathrm{d}x = \sqrt{\pi\right) \left. }
+  \label{eq:gauss}
+\end{equation}
+
+Auf Gleichung~\eqref{eq:gauss} kann man verweisen. Ohne Nummer:
+\[
+  \sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}
+  \qquad\text{und}\qquad
+  \lim_{n \to \infty} \left(1 + \frac{1}{n}\right)^{n} = e .
+\]
+
+\subsection{Mehrzeilige Gleichungen}
+
+\begin{align}
+  (a+b)^2 &= (a+b)(a+b) \nonumber \\
+          &= a^2 + ab + ba + b^2 \nonumber \\
+          &= a^2 + 2ab + b^2 \label{eq:binom}
+\end{align}
+
+Fallunterscheidung:
+\[
+  \abs{x} =
+  \begin{cases}
+    x  & \text{falls } x \geq 0, \\
+    -x & \text{falls } x < 0.
+  \end{cases}
+\]
+
+\subsection{Matrizen}
+
+\[
+  A = \begin{pmatrix}
+        1 & 2 & 3 \\
+        4 & 5 & 6 \\
+        7 & 8 & 9
+      \end{pmatrix},
+  \qquad
+  \det \begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc,
+  \qquad
+  I_n = \begin{bmatrix}
+          1      & \cdots & 0      \\
+          \vdots & \ddots & \vdots \\
+          0      & \cdots & 1
+        \end{bmatrix}
+\]
+
+\subsection{Analysis und Symbole}
+
+\begin{gather*}
+  f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}, \qquad
+  \frac{\partial^2 u}{\partial t^2} = c^2 \Delta u, \\[1ex]
+  \grad f = \nabla f = \left( \frac{\partial f}{\partial x_1}, \dots,
+            \frac{\partial f}{\partial x_n} \right)^{\!\top}, \qquad
+  \oint_{\partial \Omega} \vec{F} \cdot \mathrm{d}\vec{s}, \\[1ex]
+  \forall\, \varepsilon > 0\ \exists\, \delta > 0 :\;
+  \abs{x - x_0} < \delta \implies \abs{f(x) - f(x_0)} < \varepsilon, \\[1ex]
+  \alpha,\ \beta,\ \gamma,\ \Gamma,\ \lambda,\ \Omega,\ \infty,\
+  \N \subset \mathbb{Z} \subset \mathbb{Q} \subset \R \subset \mathbb{C}
+\end{gather*}
+
+% ============================================================
+\section{Theoreme und Beweise}
+% ============================================================
+
+\begin{definition}
+  Eine natürliche Zahl $p > 1$ heißt \emph{Primzahl}, wenn sie nur durch
+  $1$ und sich selbst teilbar ist.
+\end{definition}
+
+\begin{satz}[Euklid]
+  \label{satz:euklid}
+  Es gibt unendlich viele Primzahlen.
+\end{satz}
+
+\begin{proof}
+  Angenommen, es gäbe nur endlich viele Primzahlen $p_1, \dots, p_n$.
+  Betrachte $N = p_1 p_2 \cdots p_n + 1$. Keine der Zahlen $p_i$ teilt $N$,
+  also hat $N$ einen Primteiler, der nicht in der Liste vorkommt.
+  Widerspruch.
+\end{proof}
+
+\begin{bemerkung}
+  Satz~\ref{satz:euklid} ist einer der ältesten bekannten Beweise.
+\end{bemerkung}
+
+% ============================================================
+\section{Tabellen}
+% ============================================================
+
+Tabelle~\ref{tab:messwerte} zeigt eine schlichte Tabelle mit
+\texttt{booktabs}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Messwerte eines Experiments}
+  \label{tab:messwerte}
+  \begin{tabular}{l c r r}
+    \toprule
+    Probe & Temperatur ($^\circ$C) & Masse (g) & Volumen (ml) \\
+    \midrule
+    A & 20 & 12{,}5 & 100 \\
+    B & 25 & 13{,}1 & 105 \\
+    C & 30 & 14{,}0 & 112 \\
+    \midrule
+    $\varnothing$ & 25 & 13{,}2 & 105{,}7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tabelle mit verbundenen Zellen}
+  \label{tab:multi}
+  \begin{tabular}{|l|c|c|c|}
+    \hline
+    \multirow{2}{*}{\textbf{Fach}} & \multicolumn{3}{c|}{\textbf{Note}} \\
+    \cline{2-4}
+          & Test 1 & Test 2 & Schnitt \\
+    \hline
+    Mathe   & 1{,}3 & 1{,}7 & 1{,}5 \\
+    Physik  & 2{,}0 & 2{,}3 & 2{,}15 \\
+    Informatik & 1{,}0 & 1{,}3 & 1{,}15 \\
+    \hline
+  \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Grafiken mit TikZ und PGFPlots}
+% ============================================================
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=0.75\textwidth,
+        axis lines=middle,
+        xlabel={$x$}, ylabel={$y$},
+        domain=-2*pi:2*pi, samples=200,
+        legend pos=outer north east,
+        grid=major,
+      ]
+      \addplot[blue, thick] {sin(deg(x))};
+      \addlegendentry{$\sin x$}
+      \addplot[red, thick, dashed] {cos(deg(x))};
+      \addlegendentry{$\cos x$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Sinus und Kosinus}
+  \label{fig:trig}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[scale=1.5]
+    % Einheitskreis
+    \draw[->] (-1.4,0) -- (1.4,0) node[right] {$x$};
+    \draw[->] (0,-1.4) -- (0,1.4) node[above] {$y$};
+    \draw[thick] (0,0) circle (1);
+    \draw[thick, blue] (0,0) -- (40:1) node[above right] {$P$};
+    \draw[red, thick] (40:1) -- ({cos(40)},0)
+      node[midway, right] {$\sin\varphi$};
+    \draw[green!50!black, thick] (0,0) -- ({cos(40)},0)
+      node[midway, below] {$\cos\varphi$};
+    \draw (0.3,0) arc (0:40:0.3);
+    \node at (20:0.45) {$\varphi$};
+  \end{tikzpicture}
+  \caption{Einheitskreis mit TikZ}
+  \label{fig:kreis}
+\end{figure}
+
+% ============================================================
+\section{Quellcode}
+% ============================================================
+
+\begin{lstlisting}[language=Python, caption={Fakultät in Python}]
+def fakultaet(n):
+    """Berechnet n! rekursiv."""
+    if n <= 1:
+        return 1
+    return n * fakultaet(n - 1)
+
+print(fakultaet(5))  # Ausgabe: 120
+\end{lstlisting}
+
+% ============================================================
+\section{Fazit}
+% ============================================================
+
+Probier in \TeX studio zum Beispiel:
+\begin{itemize}
+  \item \textbf{F5} -- kompilieren und PDF anzeigen,
+  \item \textbf{Strg + Klick} im PDF -- springt zur Stelle im Quelltext,
+  \item die \textbf{Struktur}-Ansicht links zum Navigieren,
+  \item die Symbol-Leisten für mathematische Zeichen.
+\end{itemize}
+Weitere Infos unter \url{https://www.texstudio.org}.
+
+\end{document}

@@ -15,6 +15,7 @@ interface Form {
   abteilung: string;
   logoLabel: string;
   ort: string;
+  datum: string;
   autoren: string;
   betreuer: string;
   pageWidth: number;
@@ -30,6 +31,7 @@ export function toForm(s: LatexSettings): Form {
   return {
     mode: s.mode, coverPage: s.coverPage, titel: m.titel, artDerArbeit: m.artDerArbeit,
     fachbereich: m.fachbereich, abteilung: m.abteilung, logoLabel: s.logoLabel, ort: m.ort,
+    datum: m.datum ?? "",
     autoren: m.autoren.join("\n"), betreuer: m.betreuer.join("\n"), pageWidth: s.pageWidth,
     pageUnit: s.pageUnit, pageBreakMode: s.pageBreakMode, showPageNumbers: s.showPageNumbers,
   };
@@ -43,7 +45,7 @@ export function fromForm(f: Form): LatexSettings {
     metadata: {
       fachbereich: f.fachbereich.trim(), abteilung: f.abteilung.trim(), titel: f.titel.trim(),
       artDerArbeit: f.artDerArbeit.trim(), autoren: parseLines(f.autoren), ort: f.ort.trim(),
-      betreuer: parseLines(f.betreuer),
+      betreuer: parseLines(f.betreuer), datum: f.datum.trim(),
     },
     pageWidth: f.pageWidth,
     pageUnit: f.pageUnit,
@@ -166,6 +168,12 @@ export function FormalitiesView() {
         <Row label="Autoren:" htmlFor="f-autoren" top>
           <textarea id="f-autoren" rows={3} title="Ein Autor pro Zeile" value={form.autoren}
             onChange={(e) => change({ autoren: e.target.value })} className={`${input} h-auto py-1`} />
+        </Row>
+
+        <Row label="Datum:" htmlFor="f-datum">
+          <input id="f-datum" value={form.datum} placeholder="(heute)"
+            title={"Leer lassen für das Datum des Builds (\\today)"}
+            onChange={(e) => change({ datum: e.target.value })} className={input} />
         </Row>
 
         <Section title="Titelseite" />

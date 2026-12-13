@@ -78,6 +78,9 @@ pub struct LatexMetadata {
     pub autoren: Vec<String>,
     pub ort: String,
     pub betreuer: Vec<String>,
+    /// Datum auf der Titelseite; leer heißt „heute“ (`\today`). Neu gegenüber Java.
+    #[serde(default)]
+    pub datum: String,
 }
 
 impl Default for LatexMetadata {
@@ -90,6 +93,7 @@ impl Default for LatexMetadata {
             autoren: Vec::new(),
             ort: "Deine Stadt".into(),
             betreuer: Vec::new(),
+            datum: String::new(),
         }
     }
 }

@@ -183,6 +183,7 @@ fn parse_formalities(root: Node) -> LatexSettings {
         autoren: descendants(f, "autor").map(text_content).collect(),
         ort: child_text(f, "ort", &dm.ort),
         betreuer: descendants(f, "betreuer").map(text_content).collect(),
+        datum: String::new(),
     };
     LatexSettings {
         mode: LatexExportMode::from_name(f.attribute("mode")),

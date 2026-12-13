@@ -281,25 +281,45 @@ pub fn import_file(image_dir: &Path, source: &Path) -> CoreResult<String> {
         .unwrap_or_default();
     let extension = extension_of(&file_name);
     let base = sanitize_base_name(strip_extension(&file_name));
+    let target_ext = if CONVERTIBLE_FORMATS.contains(&extension.as_str()) {
+        "png"
+    } else {
+        extension.as_str()
+    };
+    if !NATIVE_FORMATS.contains(&extension.as_str())
+        && !CONVERTIBLE_FORMATS.contains(&extension.as_str())
+    {
+        return Err(unsupported(&extension));
+    }
+    let target = unique_target(image_dir, &base, target_ext);
+    copy_or_convert(source, &target)?;
+    Ok(target.file_name().unwrap().to_string_lossy().into_owned())
+}
+
+fn unsupported(extension: &str) -> CoreError {
+    CoreError::InvalidData(format!(
+        "Das Format .{extension} wird von LaTeX nicht unterstützt (erlaubt: PNG, JPG, PDF; GIF und BMP werden zu PNG umgewandelt)."
+    ))
+}
+
+/// Kopiert ein Bild nach `target`; GIF und BMP werden dabei zu PNG.
+pub fn copy_or_convert(source: &Path, target: &Path) -> CoreResult<()> {
+    let extension = extension_of(&source.to_string_lossy());
     if NATIVE_FORMATS.contains(&extension.as_str()) {
-        let target = unique_target(image_dir, &base, &extension);
-        fs::copy(source, &target).map_err(|e| CoreError::io(&target, e))?;
-        copy_mtime(source, &target);
-        return Ok(target.file_name().unwrap().to_string_lossy().into_owned());
+        fs::copy(source, target).map_err(|e| CoreError::io(target, e))?;
+        copy_mtime(source, target);
+        return Ok(());
     }
     if CONVERTIBLE_FORMATS.contains(&extension.as_str()) {
         let img = image::open(source)
             .map_err(|_| CoreError::InvalidData("Das Bild konnte nicht gelesen werden.".into()))?;
-        let target = unique_target(image_dir, &base, "png");
-        img.save_with_format(&target, image::ImageFormat::Png)
+        img.save_with_format(target, image::ImageFormat::Png)
             .map_err(|e| {
                 CoreError::InvalidData(format!("Das Bild konnte nicht gespeichert werden: {e}"))
             })?;
-        return Ok(target.file_name().unwrap().to_string_lossy().into_owned());
+        return Ok(());
     }
-    Err(CoreError::InvalidData(format!(
-        "Das Format .{extension} wird von LaTeX nicht unterstützt (erlaubt: PNG, JPG, PDF; GIF und BMP werden zu PNG umgewandelt)."
-    )))
+    Err(unsupported(&extension))
 }
 
 pub(crate) fn copy_mtime(from: &Path, to: &Path) {

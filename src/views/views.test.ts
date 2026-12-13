@@ -6,7 +6,7 @@ import type { LatexSettings } from "../lib/ipc";
 const settings: LatexSettings = {
   mode: "EXPERT", coverPage: true, pageWidth: 210, pageUnit: "mm", pageBreakMode: "AUTOMATIC",
   showPageNumbers: true, logoLabel: "fig:logo",
-  metadata: { fachbereich: "FB", abteilung: "", titel: "Titel", artDerArbeit: "", autoren: ["A", "B"], ort: "", betreuer: [] },
+  metadata: { fachbereich: "FB", abteilung: "", titel: "Titel", artDerArbeit: "", autoren: ["A", "B"], ort: "", betreuer: [], datum: "" },
 };
 
 describe("Formalitäten", () => {

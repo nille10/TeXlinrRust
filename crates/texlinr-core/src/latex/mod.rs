@@ -6,5 +6,6 @@ pub mod cite;
 pub mod escape;
 pub mod figures;
 pub mod generator;
+pub mod import;
 
 pub use generator::{generate, GeneratedDocument, BIB_FILE};
