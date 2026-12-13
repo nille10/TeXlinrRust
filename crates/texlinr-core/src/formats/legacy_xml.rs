@@ -210,6 +210,7 @@ fn parse_formalities(root: Node) -> LatexSettings {
             .unwrap_or(defaults.show_page_numbers),
         logo_label: f.attribute("logo").unwrap_or("").to_string(),
         preamble: String::new(),
+        list_of_figures: false,
     }
     .normalized()
 }

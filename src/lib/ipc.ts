@@ -176,6 +176,8 @@ export interface LatexSettings {
   logoLabel: string;
   /** Eigene Zeilen vor \begin{document} (Pakete, Befehle). */
   preamble: string;
+  /** Abbildungsverzeichnis einfügen. */
+  listOfFigures: boolean;
 }
 
 export interface SourceEntry {

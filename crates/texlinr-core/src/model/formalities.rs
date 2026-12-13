@@ -113,6 +113,9 @@ pub struct LatexSettings {
     /// Neu gegenüber Java.
     #[serde(default)]
     pub preamble: String,
+    /// Abbildungsverzeichnis (`\listoffigures`) einfügen. Neu gegenüber Java, aus.
+    #[serde(default)]
+    pub list_of_figures: bool,
 }
 
 impl Default for LatexSettings {
@@ -127,6 +130,7 @@ impl Default for LatexSettings {
             show_page_numbers: true,
             logo_label: String::new(),
             preamble: String::new(),
+            list_of_figures: false,
         }
     }
 }

@@ -23,6 +23,7 @@ interface Form {
   pageBreakMode: LatexSettings["pageBreakMode"];
   showPageNumbers: boolean;
   preamble: string;
+  listOfFigures: boolean;
 }
 
 const parseLines = (text: string) => text.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l !== "");
@@ -36,6 +37,7 @@ export function toForm(s: LatexSettings): Form {
     autoren: m.autoren.join("\n"), betreuer: m.betreuer.join("\n"), pageWidth: s.pageWidth,
     pageUnit: s.pageUnit, pageBreakMode: s.pageBreakMode, showPageNumbers: s.showPageNumbers,
     preamble: s.preamble ?? "",
+    listOfFigures: s.listOfFigures ?? false,
   };
 }
 
@@ -55,6 +57,7 @@ export function fromForm(f: Form): LatexSettings {
     showPageNumbers: f.showPageNumbers,
     logoLabel: f.logoLabel,
     preamble: f.preamble,
+    listOfFigures: f.listOfFigures,
   };
 }
 
@@ -179,6 +182,13 @@ export function FormalitiesView() {
             onChange={(e) => change({ datum: e.target.value })} className={input} />
         </Row>
 
+        <Row label="Verzeichnisse:">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={form.listOfFigures}
+              onChange={(e) => change({ listOfFigures: e.target.checked })} />
+            Abbildungsverzeichnis einfügen
+          </label>
+        </Row>
         <Row label="Eigene Präambel:" htmlFor="f-preamble" top>
           <div className="flex flex-col gap-0.5">
             <textarea id="f-preamble" rows={5} spellCheck={false} value={form.preamble}

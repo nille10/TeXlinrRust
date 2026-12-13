@@ -66,6 +66,7 @@ pub fn import(
         renames: Vec::new(),
         warnings: Vec::new(),
         gobble: false,
+        list_of_figures: false,
         app_titlepage: false,
         dropped_bibliography: false,
     };
@@ -84,6 +85,7 @@ pub fn import(
     s.mode = mode;
     s.cover_page = im.app_titlepage || mode == LatexExportMode::Standard;
     s.show_page_numbers = !im.gobble;
+    s.list_of_figures = im.list_of_figures;
     if let Some(width) = pre.page_width_mm {
         s.page_width = width;
         s.page_unit = "mm".into();
@@ -323,6 +325,8 @@ struct Importer<'a> {
     renames: Vec<(String, String)>,
     warnings: Vec<String>,
     gobble: bool,
+    /// `\listoffigures` stand im Text.
+    list_of_figures: bool,
     app_titlepage: bool,
     dropped_bibliography: bool,
 }
@@ -688,6 +692,9 @@ impl Importer<'_> {
                             }
                         }
                         _ if depth == 0 && GENERATED.contains(&name) => {
+                            if name == "listoffigures" {
+                                self.list_of_figures = true;
+                            }
                             replace(end, "", &mut copy_from);
                             i = end;
                         }

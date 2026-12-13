@@ -126,6 +126,9 @@ impl Context<'_> {
             tex.push_str("\\pagenumbering{gobble}\n");
         }
         tex.push_str("\\maketitle\n\n");
+        if s.list_of_figures {
+            tex.push_str(LIST_OF_FIGURES);
+        }
         tex.push_str(body);
         tex.push_str(&self.bibliography());
         tex.push_str("\\end{document}\n");
@@ -151,8 +154,13 @@ impl Context<'_> {
             tex.push_str("\\newpage\n\n");
             tex.push_str("\\thispagestyle{empty}\n");
             tex.push_str("\\tableofcontents\n");
+            if s.list_of_figures {
+                tex.push_str("\\listoffigures\n");
+            }
             tex.push_str("\\newpage\n\n");
             tex.push_str("\\setcounter{page}{1}\n\n");
+        } else if s.list_of_figures {
+            tex.push_str(LIST_OF_FIGURES);
         }
         tex.push_str(body);
         tex.push_str(&self.bibliography());
@@ -238,6 +246,9 @@ impl Context<'_> {
         )
     }
 }
+
+/// Abbildungsverzeichnis vor dem ersten Abschnitt (Einstellung in den Formalitäten).
+const LIST_OF_FIGURES: &str = "\\listoffigures\n\n";
 
 /// Kopfzeile vor der eigenen Präambel; der Import erkennt daran, was der Nutzer eingetragen hat.
 pub const OWN_PREAMBLE_MARKER: &str = "% ---- Eigene Präambel (TeXlinr) ----";
