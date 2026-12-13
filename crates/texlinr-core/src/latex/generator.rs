@@ -120,6 +120,7 @@ impl Context<'_> {
         ));
         tex.push_str(&format!("\\author{{{}}}\n", authors.join(" \\and ")));
         tex.push_str(&format!("\\date{{{}}}\n\n", date(&s.metadata)));
+        tex.push_str(&own_preamble(s));
         tex.push_str("\\begin{document}\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n");
@@ -140,6 +141,7 @@ impl Context<'_> {
             s.paper_options()
         ));
         tex.push_str(EXPERT_PREAMBLE_TAIL);
+        tex.push_str(&own_preamble(s));
         tex.push_str("\\begin{document}\n\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n\n");
@@ -235,6 +237,18 @@ impl Context<'_> {
             "\n\\ifdefined\\phantomsection\\phantomsection\\fi\n\\addcontentsline{{toc}}{{section}}{{\\refname}}\n\\bibliographystyle{{plain}}\n\\bibliography{{{BIB_FILE}}}\n\n"
         )
     }
+}
+
+/// Kopfzeile vor der eigenen Präambel; der Import erkennt daran, was der Nutzer eingetragen hat.
+pub const OWN_PREAMBLE_MARKER: &str = "% ---- Eigene Präambel (TeXlinr) ----";
+
+/// Die eigene Präambel aus den Formalitäten (leer, wenn nichts eingetragen ist).
+fn own_preamble(s: &LatexSettings) -> String {
+    let text = s.preamble.trim_end();
+    if java::is_blank(text) {
+        return String::new();
+    }
+    format!("{OWN_PREAMBLE_MARKER}\n{text}\n\n")
 }
 
 /// Datum des Dokuments: `\today`, solange keins eingetragen ist (wie in Java immer).

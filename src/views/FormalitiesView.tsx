@@ -22,6 +22,7 @@ interface Form {
   pageUnit: string;
   pageBreakMode: LatexSettings["pageBreakMode"];
   showPageNumbers: boolean;
+  preamble: string;
 }
 
 const parseLines = (text: string) => text.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l !== "");
@@ -34,6 +35,7 @@ export function toForm(s: LatexSettings): Form {
     datum: m.datum ?? "",
     autoren: m.autoren.join("\n"), betreuer: m.betreuer.join("\n"), pageWidth: s.pageWidth,
     pageUnit: s.pageUnit, pageBreakMode: s.pageBreakMode, showPageNumbers: s.showPageNumbers,
+    preamble: s.preamble ?? "",
   };
 }
 
@@ -52,6 +54,7 @@ export function fromForm(f: Form): LatexSettings {
     pageBreakMode: f.pageBreakMode,
     showPageNumbers: f.showPageNumbers,
     logoLabel: f.logoLabel,
+    preamble: f.preamble,
   };
 }
 
@@ -174,6 +177,17 @@ export function FormalitiesView() {
           <input id="f-datum" value={form.datum} placeholder="(heute)"
             title={"Leer lassen für das Datum des Builds (\\today)"}
             onChange={(e) => change({ datum: e.target.value })} className={input} />
+        </Row>
+
+        <Row label="Eigene Präambel:" htmlFor="f-preamble" top>
+          <div className="flex flex-col gap-0.5">
+            <textarea id="f-preamble" rows={5} spellCheck={false} value={form.preamble}
+              placeholder={"z. B. \\usepackage{tikz}"}
+              title={"Zusätzliche Pakete und Befehle, stehen im Dokument direkt vor \\begin{document}"}
+              onChange={(e) => change({ preamble: e.target.value })}
+              className={`${input.replace("w-[28ch]", "w-[56ch]")} h-auto py-1 font-mono text-[12px]`} />
+            <span className="text-[11px] text-faint">{"Steht direkt vor \\begin{document}, z. B. für \\usepackage"}</span>
+          </div>
         </Row>
 
         <Section title="Titelseite" />

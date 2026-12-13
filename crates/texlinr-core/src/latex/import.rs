@@ -22,6 +22,7 @@ use std::path::PathBuf;
 
 use crate::images::{can_import, sanitize_base_name, suggest_label};
 use crate::java;
+use crate::latex::generator::OWN_PREAMBLE_MARKER;
 use crate::model::images::{extension_of, strip_extension};
 use crate::model::{
     ImageMeta, ImagePlacement, LatexExportMode, LatexMetadata, OutlineNode, PageBreakMode, Project,
@@ -112,27 +113,10 @@ pub fn import(
         project.formalities.page_break_mode = PageBreakMode::BeforeEachSection;
     }
 
-    // Eigene Befehle, die der Text braucht, an den Anfang des ersten Eintrags.
-    if !pre.definitions.is_empty() {
-        let all_text: String = collect_text(&nodes);
-        let used = used_definitions(&pre.definitions, &all_text);
-        if !used.is_empty() {
-            if nodes.is_empty() {
-                nodes.push(OutlineNode::new(0, "Text"));
-            }
-            let mut block = String::from("% Aus der Präambel übernommene Definitionen\n");
-            for d in &used {
-                block.push_str(&d.source);
-                block.push('\n');
-            }
-            let first = &mut nodes[0];
-            if first.content.is_empty() {
-                first.content = block.trim_end().to_string();
-            } else {
-                first.content = format!("{block}\n{}", first.content);
-            }
-        }
-    }
+    // Eigene Präambel: Pakete, die die Vorlage nicht lädt, eigene Befehle und Umgebungen.
+    let all_text = collect_text(&nodes);
+    let (own, kept, skipped) = own_preamble(&pre, mode, &all_text);
+    project.formalities.preamble = own;
 
     // Umbenannte Bild-Labels auch in Verweisen ändern.
     if !im.renames.is_empty() {
@@ -141,11 +125,17 @@ pub fn import(
         }
     }
 
-    if !pre.packages.is_empty() {
+    if !kept.is_empty() {
         im.warnings.push(format!(
-            "Die Präambel wurde nicht übernommen (TeXlinr erzeugt sie selbst). Nicht geladen werden \
-             dadurch die Pakete: {}. Braucht der Text eines davon, meldet der Build einen Fehler.",
-            pre.packages.join(", ")
+            "In „Eigene Präambel“ (Formalitäten) übernommen: {}.",
+            kept.join(", ")
+        ));
+    }
+    if !skipped.is_empty() {
+        im.warnings.push(format!(
+            "Nicht übernommen, weil sie nur das Aussehen bestimmen oder die Vorlage sie schon \
+             lädt: {}.",
+            skipped.join(", ")
         ));
     }
     if im.dropped_bibliography {
@@ -178,11 +168,23 @@ pub fn import(
 
 #[derive(Default)]
 struct Preamble {
-    definitions: Vec<Definition>,
-    packages: Vec<String>,
+    /// Was für die eigene Präambel in Frage kommt, in der Reihenfolge des Dokuments.
+    items: Vec<Item>,
     page_width_mm: Option<i32>,
     /// Die Präambel der benutzerdefinierten TeXlinr-Vorlage.
     expert_template: bool,
+    /// Eigene Präambel eines von TeXlinr exportierten Dokuments (nach der Markierung).
+    own: Option<String>,
+}
+
+enum Item {
+    Package {
+        options: Option<String>,
+        names: Vec<String>,
+    },
+    Definition(Definition),
+    /// Ein Befehl, den der Text braucht (z. B. `\usetikzlibrary`), wörtlich.
+    Line(String),
 }
 
 #[derive(Debug, Clone)]
@@ -190,34 +192,59 @@ struct Definition {
     /// `\name` bei Befehlen, `name` bei Umgebungen.
     name: String,
     environment: bool,
+    /// `\renewcommand` u. Ä.: nur übernehmen, wenn der Text den Befehl benutzt (sonst ist es
+    /// meist Stil wie `\familydefault`).
+    renew: bool,
     source: String,
 }
 
-/// Pakete, die die Vorlagen von TeXlinr laden.
-const TEMPLATE_PACKAGES: [&str; 23] = [
+/// Pakete, die nur das Aussehen bestimmen; die Vorlage von TeXlinr legt das selbst fest.
+const STYLE_PACKAGES: [&str; 19] = [
+    "geometry",
     "inputenc",
     "fontenc",
-    "babel",
-    "parskip",
-    "graphicx",
-    "float",
-    "url",
-    "listings",
-    "amsmath",
-    "amssymb",
-    "geometry",
-    "xcolor",
-    "calc",
-    "eso-pic",
-    "etoolbox",
-    "mdframed",
-    "sectsty",
-    "fancyhdr",
-    "caption",
-    "csquotes",
-    "hyperref",
     "lmodern",
     "microtype",
+    "parskip",
+    "babel",
+    "setspace",
+    "fancyhdr",
+    "titlesec",
+    "sectsty",
+    "typearea",
+    "scrlayer-scrpage",
+    "fontspec",
+    "times",
+    "mathptmx",
+    "helvet",
+    "palatino",
+    "lastpage",
+];
+
+/// Pakete der Standard-Vorlage.
+const STANDARD_PACKAGES: [&str; 8] = [
+    "babel", "parskip", "graphicx", "float", "listings", "amsmath", "amssymb", "geometry",
+];
+
+/// Zusätzliche Pakete der benutzerdefinierten Vorlage.
+const EXPERT_PACKAGES: [&str; 12] = [
+    "inputenc", "fontenc", "xcolor", "calc", "eso-pic", "etoolbox", "mdframed", "sectsty",
+    "fancyhdr", "caption", "csquotes", "hyperref",
+];
+
+/// Präambel-Befehle, die der Text braucht und die deshalb wörtlich übernommen werden.
+const KEPT_COMMANDS: [(&str, &str); 11] = [
+    ("usetikzlibrary", "m"),
+    ("usepgfplotslibrary", "m"),
+    ("pgfplotsset", "m"),
+    ("tcbuselibrary", "m"),
+    ("theoremstyle", "m"),
+    ("newcolumntype", "mom"),
+    ("DeclarePairedDelimiter", "cmm"),
+    ("newcounter", "mo"),
+    ("numberwithin", "omm"),
+    ("newlength", "c"),
+    ("newif", "c"),
 ];
 
 // ── Text ────────────────────────────────────────────────────────────────────
@@ -330,11 +357,23 @@ const TOC_BIB: &str = "\\addcontentsline{toc}{section}{\\refname}";
 
 impl Importer<'_> {
     fn preamble(&mut self, p: &str) -> Preamble {
-        let b = p.as_bytes();
         let mut out = Preamble {
             expert_template: p.contains("\\BackgroundWave"),
             ..Default::default()
         };
+        // Von TeXlinr selbst geschrieben: Die Pakete gehören zur Vorlage.
+        let app_template =
+            out.expert_template || p.contains("{listings} % Codeblöcke (lstlisting)");
+        // Was der Nutzer in TeXlinr selbst eingetragen hat, steht hinter der Markierung.
+        let p = match p.find(OWN_PREAMBLE_MARKER) {
+            Some(pos) => {
+                let own = &p[pos + OWN_PREAMBLE_MARKER.len()..];
+                out.own = Some(own.trim_matches('\n').trim_end().to_string());
+                &p[..pos]
+            }
+            None => p,
+        };
+        let b = p.as_bytes();
         let mut i = 0;
         let mut depth = 0usize;
         while i < b.len() {
@@ -354,7 +393,8 @@ impl Importer<'_> {
                         i = end;
                         continue;
                     }
-                    if let Some(next) = self.definition(p, i, name, end, &mut out.definitions) {
+                    if let Some((def, next)) = self.definition(p, i, name, end) {
+                        out.items.push(Item::Definition(def));
                         i = next;
                     } else if let Some(next) = self.metadata(p, name, end) {
                         i = next;
@@ -364,16 +404,15 @@ impl Importer<'_> {
                                 if let Some(w) = paper_width(args[0].unwrap_or("")) {
                                     out.page_width_mm = Some(w);
                                 }
-                                for pkg in args[1].unwrap_or("").split(',') {
-                                    let pkg = strip_comments(pkg);
-                                    let pkg = pkg.trim();
-                                    if !pkg.is_empty()
-                                        && !TEMPLATE_PACKAGES.contains(&pkg)
-                                        && !out.packages.iter().any(|p| p == pkg)
-                                    {
-                                        out.packages.push(pkg.to_string());
-                                    }
-                                }
+                                let names = strip_comments(args[1].unwrap_or(""))
+                                    .split(',')
+                                    .map(|n| n.trim().to_string())
+                                    .filter(|n| !n.is_empty())
+                                    .collect();
+                                out.items.push(Item::Package {
+                                    options: args[0].map(collapse_ws),
+                                    names,
+                                });
                                 i = next;
                             }
                             None => i = end,
@@ -388,6 +427,14 @@ impl Importer<'_> {
                             }
                             None => i = end,
                         }
+                    } else if let Some((_, spec)) = KEPT_COMMANDS.iter().find(|(c, _)| *c == name) {
+                        match parse_args(p, end, spec) {
+                            Some((_, next)) => {
+                                out.items.push(Item::Line(p[i..next].to_string()));
+                                i = next;
+                            }
+                            None => i = end,
+                        }
                     } else {
                         i = end;
                     }
@@ -395,10 +442,9 @@ impl Importer<'_> {
                 _ => i += 1,
             }
         }
-        if out.expert_template {
-            // Die Vorlage bringt ihre Befehle selbst mit.
-            out.definitions.clear();
-            out.packages.clear();
+        if app_template {
+            // Die Vorlage bringt ihre Pakete und Befehle selbst mit.
+            out.items.clear();
         }
         out
     }
@@ -410,8 +456,7 @@ impl Importer<'_> {
         start: usize,
         name: &str,
         end: usize,
-        defs: &mut Vec<Definition>,
-    ) -> Option<usize> {
+    ) -> Option<(Definition, usize)> {
         let spec = match name {
             "newcommand" | "renewcommand" | "providecommand" | "DeclareRobustCommand" => "scoom",
             "DeclareMathOperator" => "scm",
@@ -434,35 +479,13 @@ impl Importer<'_> {
                 (cs_name(args[idx]?)?, false)
             }
         };
-        let source = if name == "DeclareMathOperator" {
-            let op = if args[0].is_some() {
-                "\\operatorname*"
-            } else {
-                "\\operatorname"
-            };
-            format!(
-                "\\newcommand{{{def_name}}}{{{op}{{{}}}}}",
-                args[2].unwrap_or("")
-            )
-        } else if name == "newtheorem" && args[0].is_some() {
-            // `\newtheorem*` gibt es nur mit amsthm, das TeXlinr nicht lädt; ohne Stern
-            // funktioniert die Umgebung (dann nummeriert) auch ohne Paket.
-            format!(
-                "\\newtheorem{} % im Original \\newtheorem* (braucht amsthm)",
-                p[end..next]
-                    .trim_start()
-                    .trim_start_matches('*')
-                    .trim_start()
-            )
-        } else {
-            p[start..next].to_string()
-        };
-        defs.push(Definition {
+        let def = Definition {
             name: def_name,
             environment,
-            source,
-        });
-        Some(next)
+            renew: name.starts_with("renew") || name.starts_with("Renew"),
+            source: p[start..next].to_string(),
+        };
+        Some((def, next))
     }
 
     /// `\title`, `\author`, `\date` und ähnliche Angaben. Liefert das Ende des Befehls.
@@ -1122,6 +1145,66 @@ fn build_tree(
     }
     close_to(&mut stack, &mut roots, 1);
     (roots, page_breaks)
+}
+
+/// Text der eigenen Präambel; dazu die übernommenen und die weggelassenen Pakete.
+fn own_preamble(
+    pre: &Preamble,
+    mode: LatexExportMode,
+    text: &str,
+) -> (String, Vec<String>, Vec<String>) {
+    let mut lines: Vec<String> = Vec::new();
+    let mut kept = Vec::new();
+    let mut skipped = Vec::new();
+    let in_template = |name: &str| {
+        STANDARD_PACKAGES.contains(&name)
+            || (mode == LatexExportMode::Expert && EXPERT_PACKAGES.contains(&name))
+    };
+    let defs: Vec<Definition> = pre
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Definition(d) if d.renew => Some(d.clone()),
+            _ => None,
+        })
+        .collect();
+    let used_renews = used_definitions(&defs, text);
+    for item in &pre.items {
+        match item {
+            Item::Package { options, names } => {
+                let mut take = Vec::new();
+                for n in names {
+                    if STYLE_PACKAGES.contains(&n.as_str()) || in_template(n) {
+                        if !skipped.contains(n) {
+                            skipped.push(n.clone());
+                        }
+                    } else if !kept.contains(n) {
+                        kept.push(n.clone());
+                        take.push(n.as_str());
+                    }
+                }
+                if !take.is_empty() {
+                    let opt = options
+                        .as_ref()
+                        .map(|o| format!("[{o}]"))
+                        .unwrap_or_default();
+                    lines.push(format!("\\usepackage{opt}{{{}}}", take.join(", ")));
+                }
+            }
+            Item::Definition(d) => {
+                if !d.renew || used_renews.iter().any(|u| u.source == d.source) {
+                    lines.push(d.source.clone());
+                }
+            }
+            Item::Line(l) => lines.push(l.clone()),
+        }
+    }
+    if let Some(own) = &pre.own {
+        if !own.trim().is_empty() {
+            lines.push(own.clone());
+        }
+    }
+    (lines.join("\n"), kept, skipped)
 }
 
 fn collect_text(nodes: &[OutlineNode]) -> String {

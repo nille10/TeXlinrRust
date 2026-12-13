@@ -174,6 +174,8 @@ export interface LatexSettings {
   pageBreakMode: PageBreakMode;
   showPageNumbers: boolean;
   logoLabel: string;
+  /** Eigene Zeilen vor \begin{document} (Pakete, Befehle). */
+  preamble: string;
 }
 
 export interface SourceEntry {

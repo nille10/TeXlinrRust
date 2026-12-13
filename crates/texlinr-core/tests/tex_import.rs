@@ -97,21 +97,34 @@ fn imports_texstudio_example() {
         );
     }
 
-    // Eigene Befehle und Theoreme stehen am Anfang des ersten Eintrags.
-    let first = &p.root.children[0].content;
-    assert!(first.starts_with("% Aus der Präambel übernommene Definitionen\n"));
-    for def in [
-        "\\newtheorem{satz}{Satz}[section]",
-        "\\newtheorem{definition}[satz]{Definition}",
-        "\\newtheorem{bemerkung}{Bemerkung} % im Original \\newtheorem* (braucht amsthm)",
-        "\\newcommand{\\R}{\\mathbb{R}}",
-        "\\newcommand{\\N}{\\mathbb{N}}",
-        "\\newcommand{\\abs}[1]{\\left\\lvert #1 \\right\\rvert}",
-        "\\newcommand{\\grad}{\\operatorname{grad}}",
-    ] {
-        assert!(first.contains(def), "Definition fehlt: {def}\n{first}");
-    }
-    assert!(first.contains("\\begin{abstract}\n  Dieses Dokument zeigt"));
+    // Pakete, die die Vorlage nicht lädt, und eigene Befehle landen in der eigenen Präambel;
+    // Stil (Ränder, Schriften, \lstset) nicht.
+    assert_eq!(
+        p.formalities.preamble,
+        "\\usepackage{amsthm}\n\
+         \\usepackage{mathtools}\n\
+         \\usepackage{booktabs}\n\
+         \\usepackage{multirow}\n\
+         \\usepackage{array}\n\
+         \\usepackage{xcolor}\n\
+         \\usepackage{tikz}\n\
+         \\usepackage{pgfplots}\n\
+         \\pgfplotsset{compat=1.17}\n\
+         \\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal]{hyperref}\n\
+         \\theoremstyle{plain}\n\
+         \\newtheorem{satz}{Satz}[section]\n\
+         \\theoremstyle{definition}\n\
+         \\newtheorem{definition}[satz]{Definition}\n\
+         \\theoremstyle{remark}\n\
+         \\newtheorem*{bemerkung}{Bemerkung}\n\
+         \\newcommand{\\R}{\\mathbb{R}}\n\
+         \\newcommand{\\N}{\\mathbb{N}}\n\
+         \\newcommand{\\abs}[1]{\\left\\lvert #1 \\right\\rvert}\n\
+         \\DeclareMathOperator{\\grad}{grad}"
+    );
+    assert!(p.root.children[0]
+        .content
+        .starts_with("\\begin{abstract}\n  Dieses Dokument zeigt"));
 
     // Kaputte Stellen bleiben Zeichen für Zeichen erhalten.
     let s1 = &p.root.children[1];
@@ -149,12 +162,12 @@ fn imports_texstudio_example() {
         }
     }
 
-    // Wieder exportiert: kein \maketitle doppelt, Definitionen nach \begin{document}.
+    // Wieder exportiert: kein \maketitle doppelt, eigene Präambel vor \begin{document}.
     let doc = latex::generate(p, &[]);
     assert_eq!(doc.tex.matches("\\maketitle").count(), 1);
     assert!(doc
         .tex
-        .contains("\\section{Zusammenfassung}\n% Aus der Präambel"));
+        .contains("\\DeclareMathOperator{\\grad}{grad}\n\n\\begin{document}\n"));
     assert!(doc.tex.contains("\\date{\\today}"));
 }
 

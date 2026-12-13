@@ -209,6 +209,7 @@ fn parse_formalities(root: Node) -> LatexSettings {
             .map(java::parse_boolean)
             .unwrap_or(defaults.show_page_numbers),
         logo_label: f.attribute("logo").unwrap_or("").to_string(),
+        preamble: String::new(),
     }
     .normalized()
 }
