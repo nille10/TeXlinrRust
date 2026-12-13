@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, FileText, X } from "lucide-react";
 import type { Column, ColumnValue, NodeId, TreeNode } from "../lib/ipc";
 import { ipc } from "../lib/ipc";
 import { reportError } from "../lib/errors";
 import { debounced, registerFlush } from "../lib/pending";
-import { isMac } from "../lib/platform";
+import { formatShortcut, isMac } from "../lib/platform";
+import { ContextMenu, type MenuEntry } from "../components/ContextMenu";
 import { useProject, visibleRows, type Row } from "../state/project";
 import { useSettings } from "../state/settings";
 import * as A from "../app/actions";
@@ -28,11 +29,14 @@ export function OutlineView() {
   const selection = useProject((s) => s.selection);
   const editing = useProject((s) => s.editing);
   const showIcon = useSettings((s) => s.settings.showIcon);
+  // Nur damit ein offenes Kontextmenü neu gezeichnet wird, sobald die Fähigkeiten ankommen.
+  useProject((s) => s.abilities);
   const rows = useMemo(() => visibleRows(snapshot.root, expanded), [snapshot.root, expanded]);
   const rowIds = useMemo(() => rows.map((r) => r.node.id), [rows]);
   const treeRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; row: NodeId | null } | null>(null);
 
   // Auswahl geändert → Fähigkeiten (Aus-/Einrücken) neu bestimmen, Zeile sichtbar machen.
   useEffect(() => {
@@ -132,6 +136,34 @@ export function OutlineView() {
     window.addEventListener("keydown", escape, true);
   };
 
+  /**
+   * Rechtsklick auf einen Eintrag: Ist er noch nicht gewählt, wird nur er gewählt; sonst bleibt
+   * die Mehrfachauswahl erhalten, damit Kopieren, Löschen & Co. für alle gewählten Einträge gelten.
+   */
+  const onRowContextMenu = (e: MouseEvent, row: Row) => {
+    if ((e.target as HTMLElement).closest("input")) return;
+    e.preventDefault();
+    if (editing !== null) return;
+    if (!useProject.getState().selection.includes(row.node.id)) select([row.node.id], row.node.id);
+    treeRef.current?.focus({ preventScroll: true });
+    setMenu({ x: e.clientX, y: e.clientY, row: row.node.id });
+  };
+
+  /** Rechtsklick auf die freie Fläche: Auswahl aufheben, Befehle ohne Eintragsbezug anbieten. */
+  const onBackgroundContextMenu = (e: MouseEvent) => {
+    if ((e.target as HTMLElement).closest("[data-row], [data-outline-header], input")) return;
+    e.preventDefault();
+    if (editing !== null) return;
+    if (useProject.getState().selection.length > 0) select([], null);
+    treeRef.current?.focus({ preventScroll: true });
+    setMenu({ x: e.clientX, y: e.clientY, row: null });
+  };
+
+  const closeMenu = () => {
+    setMenu(null);
+    treeRef.current?.focus({ preventScroll: true });
+  };
+
   /** Zeiger in der Gliederung, aber unterhalb der letzten Zeile? */
   const belowRows = (ev: globalThis.PointerEvent, lastId: NodeId) => {
     const area = areaRef.current?.getBoundingClientRect();
@@ -188,6 +220,15 @@ export function OutlineView() {
         if (mod) return A.renameCurrent();
         if (!e.shiftKey && !e.altKey) A.toggleCurrent();
         return;
+      case "ContextMenu":
+      case "F10": {
+        if (e.key === "F10" && !e.shiftKey) return;
+        handled();
+        const el = currentRow && treeRef.current?.querySelector(`[data-row="${currentRow.node.id}"]`);
+        const r = el?.getBoundingClientRect() ?? treeRef.current?.getBoundingClientRect();
+        if (r) setMenu({ x: r.left + 24, y: r.top + (el ? r.height : 0), row: currentRow?.node.id ?? null });
+        return;
+      }
       case "F2":
         handled();
         A.renameCurrent();
@@ -202,7 +243,8 @@ export function OutlineView() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div ref={areaRef} data-outline-area className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
+      <div ref={areaRef} data-outline-area className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}
+        onContextMenu={onBackgroundContextMenu}>
         <div className="min-w-max">
           <Header title={snapshot.title} columns={snapshot.columns} />
           <div
@@ -247,13 +289,59 @@ export function OutlineView() {
                 showIcon={showIcon}
                 drop={drag?.target && drag.over === row.node.id ? { pos: drag.pos, depth: drag.target.depth } : null}
                 onPointerDown={(e) => onRowPointerDown(e, row)}
+                onContextMenu={(e) => onRowContextMenu(e, row)}
               />
             ))}
           </div>
         </div>
       </div>
+      {menu && (
+        <ContextMenu x={menu.x} y={menu.y} onClose={closeMenu} label="Eintrag"
+          items={menu.row === null ? backgroundMenu() : rowMenu(rows.find((r) => r.node.id === menu.row))} />
+      )}
     </div>
   );
+}
+
+const key = (accelerator: string) => formatShortcut(accelerator);
+
+/** Befehle für die gewählten Einträge – dieselben wie in Menü und Werkzeugleiste. */
+export function rowMenu(row: Row | undefined): MenuEntry[] {
+  const { abilities, selection, expanded } = useProject.getState();
+  const single = selection.length === 1;
+  const hasChildren = !!row && row.node.children.length > 0;
+  const open = !!row && expanded.has(row.node.id);
+  return [
+    { label: "Ausschneiden", shortcut: key("CmdOrCtrl+X"), run: () => void A.cutEntries() },
+    { label: "Kopieren", shortcut: key("CmdOrCtrl+C"), run: () => void A.copyEntries() },
+    { label: "Einfügen", shortcut: key("CmdOrCtrl+V"), run: () => void A.pasteEntries() },
+    "-",
+    { label: "Umbenennen", shortcut: "F2", disabled: !single, run: A.renameCurrent },
+    { label: "Neuer Eintrag", shortcut: key("Ctrl+W"), run: () => void A.addSibling() },
+    { label: "Neuer Untereintrag", shortcut: key("Ctrl+Shift+Enter"), disabled: !abilities.addChild,
+      run: () => void A.addChild() },
+    "-",
+    { label: "Ausrücken", shortcut: key("CmdOrCtrl+Left"), disabled: !abilities.promote,
+      run: () => void A.promote() },
+    { label: "Einrücken", shortcut: key("CmdOrCtrl+Right"), disabled: !abilities.demote,
+      run: () => void A.demote() },
+    ...(hasChildren && single
+      ? [{ label: open ? "Zuklappen" : "Aufklappen", run: A.toggleCurrent } satisfies MenuEntry]
+      : []),
+    "-",
+    { label: "Löschen", shortcut: isMac() ? "⌫" : "Entf", danger: true, run: () => void A.deleteEntries() },
+  ];
+}
+
+/** Rechtsklick neben die Einträge. */
+export function backgroundMenu(): MenuEntry[] {
+  return [
+    { label: "Neuer Root-Eintrag", shortcut: key("Ctrl+Shift+R"), run: () => void A.addRoot() },
+    { label: "Einfügen", shortcut: key("CmdOrCtrl+V"), run: () => void A.pasteEntries() },
+    "-",
+    { label: "Alles aufklappen", run: A.expandAll },
+    { label: "Alles zuklappen", run: A.collapseAll },
+  ];
 }
 
 /** Kopfzeile: Titel des Dokuments (ADR-005) und Spaltenköpfe (Java `ColumnHeader`). */
@@ -368,9 +456,10 @@ interface RowProps {
   /** Ablage über dieser Zeile: Rahmen („hinein“) oder Einfügelinie in Ebene `depth`. */
   drop: { pos: DropPosition; depth: number } | null;
   onPointerDown: (e: PointerEvent) => void;
+  onContextMenu: (e: MouseEvent) => void;
 }
 
-function OutlineRow({ row, columns, selected, current, expanded, editing, showIcon, drop, onPointerDown }: RowProps) {
+function OutlineRow({ row, columns, selected, current, expanded, editing, showIcon, drop, onPointerDown, onContextMenu }: RowProps) {
   const { node, depth } = row;
   const hasChildren = node.children.length > 0;
   const hasContent = node.content.trim().length > 0;
@@ -382,6 +471,7 @@ function OutlineRow({ row, columns, selected, current, expanded, editing, showIc
       aria-expanded={hasChildren ? expanded : undefined}
       aria-level={depth + 1}
       onPointerDown={onPointerDown}
+      onContextMenu={onContextMenu}
       onDoubleClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-cell], button")) return;
         useProject.getState().setEditing(node.id);
@@ -506,35 +596,6 @@ function Cell({ column, node, value, index, selected }: {
           className={`h-full w-full bg-transparent px-1.5 text-[12px] outline-none focus:bg-surface focus:text-fg
             ${selected ? "text-white placeholder:text-white/60" : ""}`} />
       )}
-    </div>
-  );
-}
-
-export function ContextMenu({ x, y, items, onClose }: {
-  x: number; y: number; onClose: () => void;
-  items: { label: string; run: () => void; danger?: boolean }[];
-}) {
-  useEffect(() => {
-    const close = () => onClose();
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("blur", close);
-    return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("blur", close);
-    };
-  }, [onClose]);
-  return (
-    <div role="menu" className="fixed z-50 min-w-[160px] rounded-lg border border-line bg-surface py-1 text-[12.5px]
-      font-normal shadow-panel" style={{ left: x, top: y }} onPointerDown={(e) => e.stopPropagation()}>
-      {items.map((it) => (
-        <button key={it.label} role="menuitem" type="button" onClick={() => {
-          onClose();
-          it.run();
-        }}
-          className={`block w-full px-3 py-1 text-left hover:bg-hover ${it.danger ? "text-danger" : ""}`}>
-          {it.label}
-        </button>
-      ))}
     </div>
   );
 }
