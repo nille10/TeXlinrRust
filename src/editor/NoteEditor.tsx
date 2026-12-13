@@ -219,7 +219,7 @@ export function NoteEditor() {
   return (
     <section aria-label="Notiz" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface px-2 pt-1.5 pb-2">
       <div className="flex items-center gap-2 pb-1">
-        <div className="min-w-0 flex-1 truncate px-1 text-[12px] font-semibold">
+        <div data-note-title className="min-w-0 flex-1 truncate px-1 text-[12px] font-semibold">
           {current ? current.title : "Kein Element ausgewählt"}
         </div>
         <div role="toolbar" aria-label="Formatierung" className="flex shrink-0 items-center gap-0.5">
