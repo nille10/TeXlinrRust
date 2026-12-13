@@ -24,6 +24,9 @@ const ROW_H = 24;
 function fakeLayout() {
   const rows = () => [...document.querySelectorAll<HTMLElement>("[data-row]")];
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.hasAttribute("data-outline-area")) {
+      return { top: 0, bottom: 400, height: 400, left: 0, right: 300, width: 300, x: 0, y: 0, toJSON() {} } as DOMRect;
+    }
     const i = rows().indexOf(this);
     return { top: i * ROW_H, bottom: (i + 1) * ROW_H, height: ROW_H, left: 0, right: 300, width: 300, x: 0,
       y: i * ROW_H, toJSON() {} } as DOMRect;
@@ -76,6 +79,19 @@ describe("Drag & Drop in der Gliederung", () => {
     act(() => void fireEvent.pointerUp(window));
     expect(document.querySelector("[data-insert-line]")).toBeNull();
     expect(move).toHaveBeenCalledWith([1], 0, 2);
+  });
+
+  it("freie Fläche unter dem letzten Eintrag hängt oben am Ende an", () => {
+    const move = vi.spyOn(A, "moveEntries").mockResolvedValue(undefined);
+    render(<OutlineView />);
+    // drei Zeilen (zugeklappt), Zeiger deutlich darunter
+    act(() => drag("Einleitung", 3 * ROW_H + 40));
+    expect(document.documentElement.style.getPropertyValue("--tx-drag-cursor")).toContain("grabbing");
+    const line = document.querySelector("[data-insert-line]");
+    expect(line).toHaveAttribute("data-insert-line", "bottom");
+    expect(screen.getByText("Fazit").closest("[data-row]")).toContainElement(line as HTMLElement);
+    act(() => void fireEvent.pointerUp(window));
+    expect(move).toHaveBeenCalledWith([1], 0, 3);
   });
 
   it("Esc bricht das Ziehen ab", () => {

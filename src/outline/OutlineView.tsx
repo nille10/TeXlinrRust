@@ -31,6 +31,7 @@ export function OutlineView() {
   const rows = useMemo(() => visibleRows(snapshot.root, expanded), [snapshot.root, expanded]);
   const rowIds = useMemo(() => rows.map((r) => r.node.id), [rows]);
   const treeRef = useRef<HTMLDivElement>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
 
   // Auswahl geändert → Fähigkeiten (Aus-/Einrücken) neu bestimmen, Zeile sichtbar machen.
@@ -83,10 +84,15 @@ export function OutlineView() {
       active = true;
       const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-row]");
       const row = el ? rows.find((r) => r.node.id === Number(el.dataset.row)) : undefined;
+      const last = rows.at(-1);
       if (el && row && dropAllowed(parents, ids, row.node.id)) {
         const rect = el.getBoundingClientRect();
         const pos = dropPosition(ev.clientY - rect.top, rect.height);
         state = { ids, over: row.node.id, pos, target: dropTarget(row, pos, expanded.has(row.node.id)) };
+      } else if (!el && last && belowRows(ev, last.node.id)) {
+        // Freie Fläche unter dem letzten Eintrag: als letzten Eintrag der obersten Ebene anhängen.
+        const target = { parent: snapshot.root.id, index: snapshot.root.children.length, depth: 0 };
+        state = { ids, over: last.node.id, pos: "after", target };
       } else {
         state = { ids, over: null, pos: "on", target: null };
       }
@@ -124,6 +130,15 @@ export function OutlineView() {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("keydown", escape, true);
+  };
+
+  /** Zeiger in der Gliederung, aber unterhalb der letzten Zeile? */
+  const belowRows = (ev: globalThis.PointerEvent, lastId: NodeId) => {
+    const area = areaRef.current?.getBoundingClientRect();
+    const last = treeRef.current?.querySelector(`[data-row="${lastId}"]`)?.getBoundingClientRect();
+    if (!area || !last) return false;
+    return ev.clientX >= area.left && ev.clientX <= area.right && ev.clientY >= last.bottom
+      && ev.clientY <= area.bottom;
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -187,7 +202,7 @@ export function OutlineView() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
+      <div ref={areaRef} data-outline-area className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
         <div className="min-w-max">
           <Header title={snapshot.title} columns={snapshot.columns} />
           <div
