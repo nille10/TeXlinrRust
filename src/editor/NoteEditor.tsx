@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import {
   acceptCompletion, autocompletion, closeCompletion, completionKeymap, startCompletion,
   type Completion, type CompletionContext as CmContext, type CompletionResult,
@@ -6,6 +6,7 @@ import {
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { Annotation, Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
+import { Bold, CornerDownLeft, Italic, Pilcrow, Underline } from "lucide-react";
 import { ipc, type NodeId } from "../lib/ipc";
 import { debounced, registerFlush } from "../lib/pending";
 import { reportError } from "../lib/errors";
@@ -13,6 +14,17 @@ import { findNode, useProject } from "../state/project";
 import { editorLoaded, registerEditor } from "./editorBridge";
 import { searchMarks, setSearchMarks } from "./searchMarks";
 import { candidates, findContext, MAX_ROWS } from "./completion";
+import { formatChange, type FormatId } from "./formatting";
+
+const FORMAT_BUTTONS: { id: FormatId; label: string; icon: ReactNode }[] = [
+  { id: "bold", label: "Fett (\\textbf{})", icon: <Bold size={14} /> },
+  { id: "italic", label: "Kursiv (\\textit{})", icon: <Italic size={14} /> },
+  { id: "underline", label: "Unterstrichen (\\underline{})", icon: <Underline size={14} /> },
+  { id: "quotes", label: "Anführungszeichen (\\glqq … \\grqq{})",
+    icon: <span className="text-[14px] leading-none font-semibold">„“</span> },
+  { id: "newline", label: "Neue Zeile (\\\\)", icon: <CornerDownLeft size={14} /> },
+  { id: "paragraph", label: "Neuer Absatz (Leerzeile)", icon: <Pilcrow size={14} /> },
+];
 
 /** Kennzeichnet Änderungen, die nicht vom Tippen kommen (Laden eines Eintrags). */
 const external = Annotation.define<boolean>();
@@ -197,10 +209,40 @@ export function NoteEditor() {
     }
   }, [currentId, currentContent]);
 
+  const format = (id: FormatId) => {
+    const view = viewRef.current;
+    if (!view || loadedId.current === null) return;
+    view.dispatch(formatChange(view.state, id));
+    view.focus();
+  };
+
   return (
     <section aria-label="Notiz" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface px-2 pt-1.5 pb-2">
-      <div className="truncate px-1 pb-1 text-[12px] font-semibold">
-        {current ? current.title : "Kein Element ausgewählt"}
+      <div className="flex items-center gap-2 pb-1">
+        <div className="min-w-0 flex-1 truncate px-1 text-[12px] font-semibold">
+          {current ? current.title : "Kein Element ausgewählt"}
+        </div>
+        <div role="toolbar" aria-label="Formatierung" className="flex shrink-0 items-center gap-0.5">
+          {FORMAT_BUTTONS.map((b) => (
+            <Fragment key={b.id}>
+              {b.id === "newline" && <span aria-hidden className="mx-1 h-4 w-px bg-line" />}
+              <button
+                type="button"
+                aria-label={b.label}
+                title={b.label}
+                disabled={!current}
+                // Fokus und Auswahl bleiben im Editor.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => format(b.id)}
+                className="inline-flex h-6 w-6 items-center justify-center rounded text-muted transition-colors
+                  duration-150 hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-35
+                  disabled:hover:bg-transparent"
+              >
+                {b.icon}
+              </button>
+            </Fragment>
+          ))}
+        </div>
       </div>
       <div
         ref={host}
