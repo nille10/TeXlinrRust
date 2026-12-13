@@ -120,7 +120,7 @@ impl Context<'_> {
         ));
         tex.push_str(&format!("\\author{{{}}}\n", authors.join(" \\and ")));
         tex.push_str(&format!("\\date{{{}}}\n\n", date(&s.metadata)));
-        tex.push_str(&own_preamble(s));
+        add_own_preamble(&mut tex, s);
         tex.push_str("\\begin{document}\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n");
@@ -141,7 +141,7 @@ impl Context<'_> {
             s.paper_options()
         ));
         tex.push_str(EXPERT_PREAMBLE_TAIL);
-        tex.push_str(&own_preamble(s));
+        add_own_preamble(&mut tex, s);
         tex.push_str("\\begin{document}\n\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n\n");
@@ -242,13 +242,88 @@ impl Context<'_> {
 /// Kopfzeile vor der eigenen Präambel; der Import erkennt daran, was der Nutzer eingetragen hat.
 pub const OWN_PREAMBLE_MARKER: &str = "% ---- Eigene Präambel (TeXlinr) ----";
 
-/// Die eigene Präambel aus den Formalitäten (leer, wenn nichts eingetragen ist).
-fn own_preamble(s: &LatexSettings) -> String {
+/// Hängt die eigene Präambel aus den Formalitäten an die Präambel der Vorlage `tex` an.
+///
+/// Pakete, die die Vorlage schon lädt, werden nicht noch einmal geladen: LaTeX bräche sonst
+/// mit „Option clash“ ab, sobald die Optionen abweichen (etwa nach dem Wechsel der Vorlage).
+/// Ihre Optionen gehen bei hyperref an `\hypersetup`, sonst per `\PassOptionsToPackage` vor
+/// `\documentclass`.
+fn add_own_preamble(tex: &mut String, s: &LatexSettings) {
     let text = s.preamble.trim_end();
     if java::is_blank(text) {
-        return String::new();
+        return;
     }
-    format!("{OWN_PREAMBLE_MARKER}\n{text}\n\n")
+    let loaded: Vec<String> = text_packages(tex)
+        .into_iter()
+        .flat_map(|(_, n)| n)
+        .collect();
+    let mut top = String::new();
+    let mut block = String::new();
+    for line in text.lines() {
+        let Some((options, names)) = package_line(line) else {
+            block.push_str(line);
+            block.push('\n');
+            continue;
+        };
+        let (dup, rest): (Vec<String>, Vec<String>) =
+            names.into_iter().partition(|n| loaded.contains(n));
+        if dup.is_empty() {
+            block.push_str(line);
+            block.push('\n');
+            continue;
+        }
+        let opt = options
+            .as_ref()
+            .map(|o| format!("[{o}]"))
+            .unwrap_or_default();
+        if !rest.is_empty() {
+            block.push_str(&format!("\\usepackage{opt}{{{}}}\n", rest.join(", ")));
+        }
+        block.push_str(&format!("% {} lädt die Vorlage schon\n", dup.join(", ")));
+        if let Some(o) = &options {
+            for name in &dup {
+                if name == "hyperref" {
+                    block.push_str(&format!("\\hypersetup{{{o}}}\n"));
+                } else {
+                    top.push_str(&format!("\\PassOptionsToPackage{{{o}}}{{{name}}}\n"));
+                }
+            }
+        }
+    }
+    tex.insert_str(0, &top);
+    tex.push_str(OWN_PREAMBLE_MARKER);
+    tex.push('\n');
+    tex.push_str(block.trim_end());
+    tex.push_str("\n\n");
+}
+
+/// Alle `\usepackage[…]{…}` einer Präambel, je Zeile.
+fn text_packages(tex: &str) -> Vec<(Option<String>, Vec<String>)> {
+    tex.lines().filter_map(package_line).collect()
+}
+
+/// Eine Zeile `\usepackage[Optionen]{a, b}` (Kommentar dahinter erlaubt).
+fn package_line(line: &str) -> Option<(Option<String>, Vec<String>)> {
+    let rest = line.trim_start().strip_prefix("\\usepackage")?;
+    let (options, rest) = match rest.strip_prefix('[') {
+        Some(r) => {
+            let end = r.find(']')?;
+            (Some(r[..end].trim().to_string()), &r[end + 1..])
+        }
+        None => (None, rest),
+    };
+    let rest = rest.trim_start().strip_prefix('{')?;
+    let end = rest.find('}')?;
+    let after = rest[end + 1..].trim();
+    if !(after.is_empty() || after.starts_with('%')) {
+        return None;
+    }
+    let names = rest[..end]
+        .split(',')
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+        .collect();
+    Some((options, names))
 }
 
 /// Datum des Dokuments: `\today`, solange keins eingetragen ist (wie in Java immer).

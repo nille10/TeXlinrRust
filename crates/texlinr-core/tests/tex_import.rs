@@ -322,3 +322,34 @@ fn round_trip_reference_projects() {
         });
     }
 }
+
+/// Nach dem Wechsel zur benutzerdefinierten Vorlage dürfen Pakete aus der eigenen Präambel,
+/// die die Vorlage schon lädt, nicht noch einmal geladen werden („Option clash“).
+#[test]
+fn own_preamble_does_not_reload_template_packages() {
+    let mut p = import(&fixture(), "x", &none).project;
+    p.formalities.mode = LatexExportMode::Expert;
+    p.formalities
+        .preamble
+        .push_str("\n\\usepackage[dvipsnames]{xcolor, siunitx}");
+    let tex = latex::generate(&p, &[]).tex;
+    assert_eq!(
+        tex.matches("{hyperref}").count(),
+        1,
+        "hyperref nur aus der Vorlage"
+    );
+    assert!(tex.contains(
+        "% hyperref lädt die Vorlage schon\n\
+         \\hypersetup{colorlinks=true, linkcolor=blue!60!black, urlcolor=teal}\n"
+    ));
+    assert!(tex.starts_with("\\PassOptionsToPackage{dvipsnames}{xcolor}\n\\documentclass"));
+    assert!(tex.contains("\\usepackage[dvipsnames]{siunitx}\n% xcolor lädt die Vorlage schon\n"));
+    assert_eq!(tex.matches("\\usepackage{xcolor}").count(), 1);
+
+    // In der Standard-Vorlage bleibt hyperref mit seinen Optionen.
+    p.formalities.mode = LatexExportMode::Standard;
+    let tex = latex::generate(&p, &[]).tex;
+    assert!(tex.contains(
+        "\\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal]{hyperref}\n"
+    ));
+}
