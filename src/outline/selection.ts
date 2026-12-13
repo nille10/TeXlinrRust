@@ -66,3 +66,40 @@ export function dropPosition(offsetY: number, height: number): DropPosition {
   if (offsetY > height * 0.75) return "after";
   return "on";
 }
+
+/** Wohin ein Drop führt: `index === null` = als letztes Kind von `parent` („hinein“). */
+export interface DropTarget {
+  parent: NodeId;
+  index: number | null;
+  /** Einrückungsebene, in der die Einfügelinie gezeichnet wird. */
+  depth: number;
+}
+
+/**
+ * Ziel eines Drops über `row`. Unter einem aufgeklappten Eintrag mit Kindern landet „danach“
+ * als erstes Kind: Die Linie liegt dort direkt über dem ersten Kind, nicht hinter dem Teilbaum.
+ */
+export function dropTarget(
+  row: { node: { id: NodeId; children: readonly unknown[] }; parent: NodeId; index: number; depth: number },
+  pos: DropPosition,
+  expanded: boolean,
+): DropTarget {
+  if (pos === "on") return { parent: row.node.id, index: null, depth: row.depth + 1 };
+  if (pos === "after" && expanded && row.node.children.length > 0) {
+    return { parent: row.node.id, index: 0, depth: row.depth + 1 };
+  }
+  return { parent: row.parent, index: row.index + (pos === "after" ? 1 : 0), depth: row.depth };
+}
+
+/**
+ * Ob über `over` abgelegt werden darf: nicht auf einen gezogenen Eintrag und nicht in dessen
+ * Teilbaum. `parents` ordnet jeder sichtbaren Zeile ihren Elternknoten zu; die Vorfahren einer
+ * sichtbaren Zeile sind selbst sichtbar.
+ */
+export function dropAllowed(parents: ReadonlyMap<NodeId, NodeId>, dragged: readonly NodeId[],
+                            over: NodeId | null): boolean {
+  for (let id: NodeId | undefined = over ?? undefined; id !== undefined; id = parents.get(id)) {
+    if (dragged.includes(id)) return false;
+  }
+  return over !== null;
+}

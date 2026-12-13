@@ -89,6 +89,14 @@ textarea,
   -webkit-user-select: text;
 }
 
+/* Ziehen in der Gliederung: Drag-Zeiger überall, auch über Eingabefeldern (dragCursor.ts). */
+html.tx-dragging,
+html.tx-dragging * {
+  cursor: var(--tx-drag-cursor) !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
