@@ -131,7 +131,7 @@ async function tests() {
   await step("Eintrag wählen lädt die Notiz", async () => {
     await click(await treeItem("Einleitung"));
     await waitFor("Notiztitel", async () =>
-      (await text("section[aria-label=Notiz] > div"))?.trim() === "Einleitung");
+      (await text("[data-note-title]"))?.trim() === "Einleitung");
   });
 
   await step("Notiz tippen und mit Strg+S speichern", async () => {
@@ -180,7 +180,7 @@ async function tests() {
     await wd("DELETE", s("/actions"));
     await waitFor("keine Auswahl", async () => (await count("[role=treeitem][aria-selected=true]")) === 0);
     await waitFor("Notizfeld leer", async () =>
-      (await text("section[aria-label=Notiz] > div"))?.trim() === "Kein Element ausgewählt");
+      (await text("[data-note-title]"))?.trim() === "Kein Element ausgewählt");
   });
 
   await step("Bereiche wechseln: Bilder, Formalitäten, Quellen", async () => {
