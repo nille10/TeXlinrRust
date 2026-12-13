@@ -102,6 +102,13 @@ html.tx-dragging * {
   outline-offset: 1px;
 }
 
+/* Die Gliederung selbst bekommt keinen Fokusrahmen: Er liegt um den ganzen Baum, wird links,
+   rechts und oben abgeschnitten und bleibt als blaue Linie unter dem letzten Eintrag stehen.
+   Wo der Fokus steht, zeigt die gewählte Zeile. */
+[data-outline-tree]:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
