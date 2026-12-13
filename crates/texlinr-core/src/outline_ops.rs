@@ -474,7 +474,13 @@ impl History {
             changed: true,
             selection: Some(moving),
             edit: None,
-            expand: vec![target],
+            // Nur beim Drop *auf* einen Eintrag wird er aufgeklappt, damit die verschobenen
+            // Einträge sichtbar sind. Beim Einfügen zwischen Einträgen bleibt alles, wie es ist.
+            expand: if drop_index.is_none() {
+                vec![target]
+            } else {
+                Vec::new()
+            },
             status: None,
         }
     }
@@ -701,8 +707,15 @@ mod tests {
         let mut p = project();
         let mut h = History::new(&p);
         let (a, b, a1) = (id(&p, "A"), id(&p, "B"), id(&p, "A1"));
-        h.move_nodes(&mut p, &[b], a, Some(0));
+        let out = h.move_nodes(&mut p, &[b], a, Some(0));
         assert_eq!(titles(&p.root), "R(A(B,A1,A2))");
+        // zwischen Einträge: nichts aufklappen
+        assert!(out.expand.is_empty());
+        // auf einen Eintrag: diesen aufklappen
+        let out = h.move_nodes(&mut p, &[b], a1, None);
+        assert_eq!(titles(&p.root), "R(A(A1(B),A2))");
+        assert_eq!(out.expand, vec![a1]);
+        h.undo(&mut p);
         // nicht in den eigenen Teilbaum
         assert!(!h.move_nodes(&mut p, &[a], a1, None).changed);
         h.undo(&mut p);

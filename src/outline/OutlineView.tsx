@@ -8,7 +8,10 @@ import { isMac } from "../lib/platform";
 import { useProject, visibleRows, type Row } from "../state/project";
 import { useSettings } from "../state/settings";
 import * as A from "../app/actions";
-import { clickSelection, dropPosition, stepSelection, type DropPosition } from "./selection";
+import {
+  clickSelection, dropAllowed, dropPosition, dropTarget, stepSelection, type DropPosition, type DropTarget,
+} from "./selection";
+import { clearDragCursor, setDragCursor } from "./dragCursor";
 
 const ROW_H = 24;
 const INDENT = 18;
@@ -28,7 +31,8 @@ export function OutlineView() {
   const rows = useMemo(() => visibleRows(snapshot.root, expanded), [snapshot.root, expanded]);
   const rowIds = useMemo(() => rows.map((r) => r.node.id), [rows]);
   const treeRef = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ ids: NodeId[]; over: NodeId | null; pos: DropPosition } | null>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
 
   // Auswahl geändert → Fähigkeiten (Aus-/Einrücken) neu bestimmen, Zeile sichtbar machen.
   useEffect(() => {
@@ -72,37 +76,69 @@ export function OutlineView() {
                      mods: { toggle: boolean; range: boolean }) => {
     const startY = e.clientY;
     const startX = e.clientX;
+    const parents = new Map(rows.map((r) => [r.node.id, r.parent]));
     let active = false;
-    let state: { over: NodeId | null; pos: DropPosition } = { over: null, pos: "on" };
+    let state: DragState = { ids, over: null, pos: "on", target: null };
     const move = (ev: globalThis.PointerEvent) => {
       if (!active && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 5) return;
       active = true;
       const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-row]");
-      if (el) {
+      const row = el ? rows.find((r) => r.node.id === Number(el.dataset.row)) : undefined;
+      const last = rows.at(-1);
+      if (el && row && dropAllowed(parents, ids, row.node.id)) {
         const rect = el.getBoundingClientRect();
-        state = { over: Number(el.dataset.row), pos: dropPosition(ev.clientY - rect.top, rect.height) };
+        const pos = dropPosition(ev.clientY - rect.top, rect.height);
+        state = { ids, over: row.node.id, pos, target: dropTarget(row, pos, expanded.has(row.node.id)) };
+      } else if (!el && last && belowRows(ev, last.node.id)) {
+        // Freie Fläche unter dem letzten Eintrag: als letzten Eintrag der obersten Ebene anhängen.
+        const target = { parent: snapshot.root.id, index: snapshot.root.children.length, depth: 0 };
+        state = { ids, over: last.node.id, pos: "after", target };
       } else {
-        state = { over: null, pos: "on" };
+        state = { ids, over: null, pos: "on", target: null };
       }
-      setDrag({ ids, ...state });
+      setDragCursor(state.target !== null);
+      setDrag(state);
     };
-    const up = () => {
+    const finish = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", escape, true);
+      clearDragCursor();
       setDrag(null);
+    };
+    const up = () => {
+      finish();
       if (!active) {
         // Klick auf bereits gewählten Eintrag ohne Ziehen: nur diesen wählen.
         if (!mods.toggle && !mods.range) select([clicked], clicked);
         return;
       }
-      if (state.over === null || ids.includes(state.over)) return;
-      const target = rows.find((r) => r.node.id === state.over)!;
+      if (!state.target) return;
       const ordered = rowIds.filter((id) => ids.includes(id));
-      if (state.pos === "on") void A.moveEntries(ordered, target.node.id, null);
-      else void A.moveEntries(ordered, target.parent, target.index + (state.pos === "after" ? 1 : 0));
+      void A.moveEntries(ordered, state.target.parent, state.target.index);
+    };
+    const cancel = () => finish();
+    /** Esc bricht das Ziehen ab, ohne etwas zu verschieben. */
+    const escape = (ev: globalThis.KeyboardEvent) => {
+      if (ev.key !== "Escape" || !active) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      finish();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", escape, true);
+  };
+
+  /** Zeiger in der Gliederung, aber unterhalb der letzten Zeile? */
+  const belowRows = (ev: globalThis.PointerEvent, lastId: NodeId) => {
+    const area = areaRef.current?.getBoundingClientRect();
+    const last = treeRef.current?.querySelector(`[data-row="${lastId}"]`)?.getBoundingClientRect();
+    if (!area || !last) return false;
+    return ev.clientX >= area.left && ev.clientX <= area.right && ev.clientY >= last.bottom
+      && ev.clientY <= area.bottom;
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -166,7 +202,7 @@ export function OutlineView() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
+      <div ref={areaRef} data-outline-area className="min-h-0 flex-1 overflow-auto" onPointerDown={onBackgroundPointerDown}>
         <div className="min-w-max">
           <Header title={snapshot.title} columns={snapshot.columns} />
           <div
@@ -209,7 +245,7 @@ export function OutlineView() {
                 expanded={expanded.has(row.node.id)}
                 editing={editing === row.node.id}
                 showIcon={showIcon}
-                drop={drag && drag.over === row.node.id && !drag.ids.includes(row.node.id) ? drag.pos : null}
+                drop={drag?.target && drag.over === row.node.id ? { pos: drag.pos, depth: drag.target.depth } : null}
                 onPointerDown={(e) => onRowPointerDown(e, row)}
               />
             ))}
@@ -313,6 +349,14 @@ function EditableTitle({ value, label, onCommit, className = "", maxLength }: {
   );
 }
 
+interface DragState {
+  ids: NodeId[];
+  /** Zeile unter dem Zeiger, `null` = keine gültige Ablagestelle. */
+  over: NodeId | null;
+  pos: DropPosition;
+  target: DropTarget | null;
+}
+
 interface RowProps {
   row: Row;
   columns: Column[];
@@ -321,7 +365,8 @@ interface RowProps {
   expanded: boolean;
   editing: boolean;
   showIcon: boolean;
-  drop: DropPosition | null;
+  /** Ablage über dieser Zeile: Rahmen („hinein“) oder Einfügelinie in Ebene `depth`. */
+  drop: { pos: DropPosition; depth: number } | null;
   onPointerDown: (e: PointerEvent) => void;
 }
 
@@ -343,11 +388,10 @@ function OutlineRow({ row, columns, selected, current, expanded, editing, showIc
       }}
       className={`group relative flex text-[13px]
         ${selected ? "bg-accent text-white" : "hover:bg-hover"}
-        ${drop === "on" ? "ring-2 ring-inset ring-accent" : ""}`}
+        ${drop?.pos === "on" ? "ring-2 ring-inset ring-accent" : ""}`}
       style={{ height: ROW_H }}
     >
-      {drop === "before" && <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-accent" />}
-      {drop === "after" && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-accent" />}
+      {drop && drop.pos !== "on" && <InsertLine edge={drop.pos === "before" ? "top" : "bottom"} depth={drop.depth} />}
       <div className="flex min-w-[240px] flex-1 items-center gap-1 pr-2" style={{ paddingLeft: 6 + depth * INDENT }}>
         <button
           type="button"
@@ -380,6 +424,25 @@ function OutlineRow({ row, columns, selected, current, expanded, editing, showIc
       {columns.map((c, i) => (
         <Cell key={c.id} column={c} node={node} value={node.values[i]} index={i} selected={selected} />
       ))}
+    </div>
+  );
+}
+
+/**
+ * Einfügelinie zwischen zwei Zeilen: liegt mittig auf der Zeilengrenze, beginnt in der
+ * Einrückung der Zielebene und hat einen Kreis am Anfang. Der helle Rand hält sie auch auf
+ * gewählten (blauen) Zeilen sichtbar.
+ */
+function InsertLine({ edge, depth }: { edge: "top" | "bottom"; depth: number }) {
+  return (
+    <div
+      data-insert-line={edge}
+      aria-hidden
+      className="pointer-events-none absolute right-0 z-[5] flex items-center"
+      style={{ left: 18 + depth * INDENT, height: 8, [edge]: -4 }}
+    >
+      <span className="h-2 w-2 shrink-0 rounded-full border-2 border-accent bg-surface" />
+      <span className="h-[3px] flex-1 rounded-full bg-accent ring-1 ring-surface" />
     </div>
   );
 }

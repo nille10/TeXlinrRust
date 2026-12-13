@@ -144,7 +144,10 @@ export const useProject = create<ProjectStore>((set, get) => ({
     const ids = allIds(snapshot.root);
     const expanded = new Set([...get().expanded].filter((id) => ids.has(id)));
     // Aufklappen wie Java `expandSubtree`: der Knoten und alle Nachfahren, dazu seine Vorfahren.
+    // Die Wurzel selbst ist unsichtbar und immer offen: ihren Teilbaum aufzuklappen hieße,
+    // jeden Eintrag des Projekts aufzuklappen (z. B. nach Drop zwischen zwei obersten Einträgen).
     for (const id of outcome.expand) {
+      if (id === snapshot.root.id) continue;
       const node = findNode(snapshot.root, id);
       if (!node) continue;
       ancestors(snapshot.root, id).forEach((a) => expanded.add(a));
