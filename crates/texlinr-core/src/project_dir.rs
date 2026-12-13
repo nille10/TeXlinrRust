@@ -167,7 +167,8 @@ fn backup(paths: &ProjectPaths) -> CoreResult<()> {
     Ok(())
 }
 
-/// Liest eine alte `.xml`- oder `.json`-Datei.
+/// Liest eine alte `.xml`- oder `.json`-Datei. Eine `.json` im neuen Format (mit
+/// `schemaVersion`, wie in `projekt.texlinr`) wird mit dem Leser des neuen Formats gelesen.
 pub fn read_legacy(file: &Path) -> CoreResult<(Project, ImportWarnings)> {
     let text = fs::read_to_string(file).map_err(|e| CoreError::io(file, e))?;
     match file
@@ -176,12 +177,21 @@ pub fn read_legacy(file: &Path) -> CoreResult<(Project, ImportWarnings)> {
         .map(str::to_lowercase)
         .as_deref()
     {
+        Some("json") if is_new_format(&text) => Ok((texlinr::read(&text)?, Vec::new())),
         Some("json") => legacy_json::read(&text),
         Some("xml") => legacy_xml::read(&text),
         _ => Err(CoreError::InvalidData(
             "Bitte eine .xml- oder .json-Datei wählen.".into(),
         )),
     }
+}
+
+/// Ob der Text ein JSON-Objekt mit dem Feld `schemaVersion` auf oberster Ebene ist.
+fn is_new_format(text: &str) -> bool {
+    serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(
+        text.trim_start_matches('\u{feff}'),
+    )
+    .is_ok_and(|m| m.contains_key("schemaVersion"))
 }
 
 /// Ergebnis eines Imports.
@@ -293,6 +303,75 @@ pub fn refresh_images(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Eine `.json` im neuen Format (z. B. von Hand oder von einer KI erzeugt) wurde früher
+    /// mit dem Java-Leser gelesen: Der hielt das Feld `columns` für den Anfang der Wurzel
+    /// und lieferte ein leeres Projekt.
+    #[test]
+    fn imports_json_in_new_format() {
+        use crate::model::{ColumnType, ColumnValue, LatexExportMode};
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("lernzettel.json");
+        fs::write(
+            &file,
+            r#"{
+  "schemaVersion": 1,
+  "generator": "TeXlinr 0.1.0",
+  "outline": {
+    "title": "Lernzettel Risikomanagement",
+    "content": "",
+    "values": { "1": false, "2": "" },
+    "children": [
+      {
+        "title": "Begriff Risiko",
+        "content": "\\textbf{Risiko}",
+        "values": { "1": true, "2": "hoch" },
+        "children": [ { "title": "Unterpunkt", "children": [] } ]
+      },
+      { "title": "Risikobewertung", "values": { "1": false, "2": "mittel" }, "children": [] }
+    ]
+  },
+  "columns": [
+    { "id": 1, "title": "Gelernt", "type": "CHECKBOX" },
+    { "id": 2, "title": "Priorität", "type": "TEXTFIELD" }
+  ],
+  "formalities": {
+    "mode": "EXPERT",
+    "coverPage": true,
+    "metadata": {
+      "fachbereich": "", "abteilung": "", "titel": "Lernzettel", "artDerArbeit": "Lernzettel",
+      "autoren": [], "ort": "HS Emden/Leer", "betreuer": ["Prof. X"]
+    },
+    "pageWidth": 210,
+    "pageUnit": "mm",
+    "pageBreakMode": "AUTOMATIC",
+    "showPageNumbers": true,
+    "logoLabel": ""
+  },
+  "sources": [],
+  "images": []
+}"#,
+        )
+        .unwrap();
+        let (p, warnings) = read_legacy(&file).unwrap();
+        assert!(warnings.is_empty());
+        assert_eq!(p.title(), "Lernzettel Risikomanagement");
+        assert_eq!(p.root.children.len(), 2);
+        assert_eq!(p.root.children[0].title, "Begriff Risiko");
+        assert_eq!(p.root.children[0].content, "\\textbf{Risiko}");
+        assert_eq!(p.root.children[0].children.len(), 1);
+        assert_eq!(p.columns.len(), 2);
+        assert_eq!(p.columns[1].column_type, ColumnType::Textfield);
+        assert_eq!(
+            p.root.children[0].values.get(&2),
+            Some(&ColumnValue::Text("hoch".into()))
+        );
+        assert_eq!(p.formalities.mode, LatexExportMode::Expert);
+        assert_eq!(p.formalities.metadata.ort, "HS Emden/Leer");
+
+        let result = import_legacy(&file, None, dir.path(), "Lernzettel", "test").unwrap();
+        assert_eq!(open(&result.paths).unwrap(), p);
+    }
 
     #[test]
     fn save_as_copies_images_but_not_build_files() {
