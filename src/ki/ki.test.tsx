@@ -82,6 +82,11 @@ describe("KI-Assistent", () => {
       expect(screen.getByRole("tab", { name: "KI-Verbindung", hidden: true })).toHaveAttribute("aria-selected", "true");
       expect(screen.getByLabelText("API-Token")).toHaveAttribute("type", "password");
       expect(screen.getByLabelText("Modell")).toBeInTheDocument();
+      const url = screen.getByLabelText("API-Adresse");
+      expect(url).toHaveValue("https://chat-ai.academiccloud.de/v1");
+      fireEvent.change(url, { target: { value: "https://api.openai.com/v1" } });
+      fireEvent.click(screen.getByRole("button", { name: "Standard", hidden: true }));
+      expect(url).toHaveValue("https://chat-ai.academiccloud.de/v1");
     });
   });
 });

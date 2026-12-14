@@ -11,7 +11,10 @@ export interface KiMessage {
   pending?: boolean;
 }
 
-/** Vorschläge für die Modellauswahl (SAIA Academic Cloud); die echte Liste kommt in Phase 2. */
+/** Standard-Adresse der SAIA Academic Cloud (OpenAI-kompatibel, siehe docs.ai.gwdg.de). */
+export const DEFAULT_BASE_URL = "https://chat-ai.academiccloud.de/v1";
+
+/** Vorschläge für die Modellauswahl; in Phase 2 kommt die Liste von `/v1/models`. */
 export const MODEL_SUGGESTIONS = [
   "meta-llama-3.1-8b-instruct",
   "llama-3.3-70b-instruct",
@@ -24,11 +27,13 @@ interface KiStore {
   messages: KiMessage[];
   busy: boolean;
   model: string;
+  baseUrl: string;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   newChat: () => void;
   send: (text: string) => void;
   setModel: (model: string) => void;
+  setBaseUrl: (baseUrl: string) => void;
 }
 
 let nextId = 1;
@@ -51,6 +56,7 @@ export const useKi = create<KiStore>((set, get) => ({
   messages: [],
   busy: false,
   model: MODEL_SUGGESTIONS[0],
+  baseUrl: DEFAULT_BASE_URL,
 
   setOpen: (open) => {
     if (!open) {
@@ -87,4 +93,5 @@ export const useKi = create<KiStore>((set, get) => ({
     }, 450);
   },
   setModel: (model) => set({ model }),
+  setBaseUrl: (baseUrl) => set({ baseUrl }),
 }));

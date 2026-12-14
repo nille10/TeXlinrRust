@@ -27,3 +27,5 @@ Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1
 
 - Phase 1 (UI): KI-Knopf unten links (Strg+K), Chat-Panel neben der Vorschau mit
   Platzhalter-Antworten, Einstellungen → KI-Verbindung (Token-Feld maskiert, Modell).
+- Einstellungen: API-Adresse einstellbar (Standard `https://chat-ai.academiccloud.de/v1`,
+  OpenAI-kompatibel laut docs.ai.gwdg.de), Modell frei wählbar mit Vorschlägen.
