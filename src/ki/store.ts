@@ -44,6 +44,8 @@ interface KiStore {
   busy: boolean;
   config: KiConfig;
   tokenMasked: string | null;
+  /** Token-Status wurde aus dem Schlüsselspeicher gelesen. */
+  tokenLoaded: boolean;
   models: string[];
   /** Kontext für diesen Chat abgeschaltet (✕). */
   contextOff: boolean;
@@ -91,6 +93,7 @@ export const useKi = create<KiStore>((set, get) => {
     busy: false,
     config: { baseUrl: DEFAULT_BASE_URL, model: DEFAULT_MODEL },
     tokenMasked: null,
+    tokenLoaded: false,
     models: [],
     contextOff: false,
     setContextOff: (contextOff) => set({ contextOff }),
@@ -171,7 +174,7 @@ export const useKi = create<KiStore>((set, get) => {
       if (!inTauri()) return;
       try {
         const [config, token] = await Promise.all([ipc.kiConfigGet(), ipc.kiTokenStatus()]);
-        set({ config, tokenMasked: token.masked });
+        set({ config, tokenMasked: token.masked, tokenLoaded: true });
       } catch {
         // Fehler (z. B. Schlüsselspeicher) zeigt der Chat beim Senden verständlich an.
       }

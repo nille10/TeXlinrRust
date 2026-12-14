@@ -11,9 +11,9 @@ name = "texlinr_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
-default = []
-# Experimenteller KI-Assistent (nur Branch experimental, nie in öffentlichen Releases).
-# Bauen mit: npm run tauri dev -- --features ki-chat
+default = ["ki-chat"]
+# KI-Assistent (eigener API-Token, z. B. SAIA Academic Cloud). Ohne ihn bauen:
+# npm run tauri build -- --no-default-features
 ki-chat = ["dep:keyring", "dep:reqwest", "dep:futures-util"]
 
 [build-dependencies]

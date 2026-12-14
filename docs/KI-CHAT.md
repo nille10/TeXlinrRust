@@ -1,21 +1,16 @@
-# KI-Assistent (experimentell)
+# KI-Assistent
 
-Nur auf dem Branch `claude/project-thread-ybnafq`, wird nicht nach `main` gemergt und kommt nicht
-in die öffentlichen Releases. Der ganze Assistent hängt am Cargo-Feature `ki-chat`, das
-standardmäßig aus ist. Ohne das Feature zeigt die App weder Knopf noch Panel noch Einstellungen.
+Der KI-Assistent hilft beim Schreiben: LaTeX-Formeln erzeugen, Text des gewählten Eintrags
+ausformulieren, glätten, kürzen, übersetzen und Formeln prüfen. Er braucht einen eigenen API-Token
+eines OpenAI-kompatiblen Dienstes, standardmäßig der SAIA Academic Cloud der GWDG. Ohne Token
+erscheint der Knopf trotzdem, das Panel verweist dann auf Einstellungen → KI-Verbindung.
 
-## Bauen mit KI-Assistent
+Der Assistent hängt am Cargo-Feature `ki-chat`, das standardmäßig an ist. Eine Version ganz ohne
+Assistent (kein Knopf, kein Panel, keine Einstellungen):
 
 ```bash
-git checkout claude/project-thread-ybnafq
-npm ci
-npm run tauri dev -- --features ki-chat      # Entwickeln
-npm run tauri build -- --features ki-chat    # Installationspaket
+npm run tauri build -- --no-default-features
 ```
-
-Ohne `--features ki-chat` entsteht die normale App ohne Assistent.
-
-Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1420/?ki` öffnen.
 
 ## Grundregeln
 

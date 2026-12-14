@@ -142,6 +142,7 @@ function ContextBar({ context, off, setOff }: { context: KiContext; off: boolean
 export function KiPanel() {
   const { messages, busy, send, newChat, setOpen, stop, contextOff, setContextOff } = useKi();
   const context = useKiContext();
+  const needsToken = useKi((s) => inTauri() && s.tokenLoaded && s.tokenMasked === null);
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -222,6 +223,15 @@ export function KiPanel() {
             <Sparkles size={28} className="mx-auto mb-2 text-accent opacity-70" />
             <p className="mb-1 font-medium text-fg">Wobei kann ich helfen?</p>
             <p>Zum Beispiel: „Formel mit Summenzeichen und danach e^x + 2 · 3“</p>
+            {needsToken && (
+              <p className="mt-3 rounded-lg bg-surface-2 px-3 py-2 text-[12px] ring-1 ring-line">
+                Für den Assistenten brauchst du einen eigenen API-Token, z. B. von der SAIA Academic Cloud.{" "}
+                <button type="button" onClick={() => useView.getState().setSettingsOpen(true, "ki")}
+                  className="font-medium text-accent hover:underline">
+                  Token eintragen
+                </button>
+              </p>
+            )}
           </div>
         ) : messages.map((m) => <Bubble key={m.id} message={m} />)}
       </div>
