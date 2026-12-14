@@ -9,12 +9,14 @@ use serde::Serialize;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, State};
 use texlinr_core::export;
-use texlinr_core::pdf::{self, TexInstallation};
+use texlinr_core::latex::SourcePosition;
+use texlinr_core::model::NodeId;
+use texlinr_core::pdf::{self, PdfLocation, SyncTex, TexInstallation};
 
 use crate::commands::project::refresh_title;
 use crate::dialogs;
 use crate::error::{AppError, AppResult};
-use crate::session::suggested_file_base;
+use crate::session::{suggested_file_base, Synced};
 use crate::state::AppState;
 
 const MAIN_TEX: &str = "main.tex";
@@ -72,17 +74,31 @@ fn run_build(app: &AppHandle, state: &AppState) -> AppResult<(BuildReport, Optio
     };
     let _ = app.emit(EVENT_STARTED, ());
     let result = (|| -> AppResult<(BuildReport, Option<PathBuf>)> {
-        let tex_file = state.with_session(|s| {
+        let (tex_file, map) = state.with_session(|s| {
             s.refresh_images()?;
             let file = s.paths.build_dir().join(MAIN_TEX);
-            export::write_document(&s.project, &s.images, &s.paths.image_dir(), &file)
+            let map = export::write_document(&s.project, &s.images, &s.paths.image_dir(), &file)
                 .map_err(|e| AppError::Invalid(format!("Export fehlgeschlagen: {e}")))?;
-            Ok(file)
+            Ok((file, map))
         })?;
         refresh_title(app, state);
         let tex = installation(state);
         let result = pdf::compile(&tex_file, &tex, Some(cancel.clone()));
         let cancelled = cancel.load(Ordering::SeqCst);
+        if let Some(pdf) = result.pdf.as_ref().filter(|_| result.success) {
+            // Ohne SyncTeX-Datei funktioniert nur das Springen nicht; der Build gilt trotzdem.
+            let synctex = match SyncTex::load_for(pdf) {
+                Ok(s) => Some(Synced { map, synctex: s }),
+                Err(e) => {
+                    tracing::warn!(error = %e, "SyncTeX-Datei nicht lesbar");
+                    None
+                }
+            };
+            let _ = state.with_session(|s| {
+                s.synctex = synctex;
+                Ok(())
+            });
+        }
         Ok((
             BuildReport {
                 success: result.success,
@@ -156,6 +172,39 @@ pub async fn preview_pdf(state: State<'_, AppState>) -> AppResult<Response> {
         Ok(bytes) => Ok(Response::new(bytes)),
         Err(_) => Ok(Response::new(Vec::new())),
     }
+}
+
+/// Klick in die Vorschau: welcher Eintrag (und welche Zeile seiner Notiz) steht an Punkt
+/// (`x`, `y`) der Seite `page` (ab 1)? Koordinaten in PDF-Punkten ab der linken oberen Ecke.
+#[tauri::command]
+pub fn synctex_edit(
+    state: State<'_, AppState>,
+    page: u32,
+    x: f64,
+    y: f64,
+) -> AppResult<Option<SourcePosition>> {
+    state.with_session(|s| {
+        Ok(s.synctex.as_ref().and_then(|d| {
+            let line = d.synctex.edit(MAIN_TEX, page, x, y)?;
+            d.map.locate(line)
+        }))
+    })
+}
+
+/// „Im PDF zeigen“: wo steht Zeile `line` der Notiz des Eintrags `node` (ohne Zeile: seine
+/// Überschrift) im zuletzt gebauten PDF?
+#[tauri::command]
+pub fn synctex_view(
+    state: State<'_, AppState>,
+    node: NodeId,
+    line: Option<u32>,
+) -> AppResult<Option<PdfLocation>> {
+    state.with_session(|s| {
+        Ok(s.synctex.as_ref().and_then(|d| {
+            let tex_line = d.map.tex_line(node, line)?;
+            d.synctex.view(MAIN_TEX, tex_line)
+        }))
+    })
 }
 
 /// „Export als LaTeX“: `.tex` wählen; vor dem Überschreiben von `references.bib` und Bildern

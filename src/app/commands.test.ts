@@ -34,5 +34,7 @@ describe("globale Tastenkürzel", () => {
     expect(commandForKey(key({ key: "s", metaKey: true }), true)).toBe("project.save");
     expect(commandForKey(key({ key: "S", metaKey: true, shiftKey: true }), true)).toBe("project.saveAs");
     expect(commandForKey(key({ key: "2", ctrlKey: true }), false)).toBe("view.images");
+    expect(commandForKey(key({ key: "j", ctrlKey: true }), false)).toBe("view.showInPdf");
+    expect(commandForKey(key({ key: "j", metaKey: true }), true)).toBe("view.showInPdf");
   });
 });

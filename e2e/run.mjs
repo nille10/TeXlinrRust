@@ -216,6 +216,37 @@ async function tests() {
           await text("dialog[open]")}`);
       });
     });
+
+    let mark = null;
+    await step("Im PDF zeigen (Strg+J) springt zur Überschrift", async () => {
+      await click(await treeItem("Einleitung"));
+      await exec(`document.querySelector('[data-outline-tree]').focus()`);
+      await keys(KEY.ctrl, "j");
+      mark = await waitFor("Hervorhebung im PDF", () => exec(`const el = document.querySelector('[data-synctex-flash]');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(r.left + 8), y: Math.round(r.top + r.height / 2) };`));
+    });
+
+    await step("Strg+Klick ins PDF wählt den Eintrag", async () => {
+      if (!mark) throw new Error("keine Stelle aus dem vorigen Schritt");
+      await click(await treeItem("Grundlagen"));
+      await waitFor("anderer Eintrag", async () => (await text("[data-note-title]"))?.trim() === "Grundlagen");
+      await wd("POST", s("/actions"), { actions: [
+        { type: "key", id: "tastatur", actions: [
+          { type: "keyDown", value: KEY.ctrl }, { type: "pause" }, { type: "pause" }, { type: "pause" },
+          { type: "keyUp", value: KEY.ctrl },
+        ] },
+        { type: "pointer", id: "maus", parameters: { pointerType: "mouse" }, actions: [
+          { type: "pause" },
+          { type: "pointerMove", origin: "viewport", x: mark.x, y: mark.y },
+          { type: "pointerDown", button: 0 }, { type: "pointerUp", button: 0 },
+          { type: "pause" },
+        ] },
+      ] });
+      await wd("DELETE", s("/actions"));
+      await waitFor("Einleitung gewählt", async () => (await text("[data-note-title]"))?.trim() === "Einleitung");
+    });
   } else {
     console.log("– PDF-Build übersprungen (kein pdflatex im PATH)");
   }

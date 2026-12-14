@@ -142,3 +142,9 @@ html.tx-dragging * {
     transform: translateX(300%);
   }
 }
+
+/* „Im PDF zeigen“: Stelle kurz hervorheben, dann ausblenden. */
+@keyframes synctex-flash {
+  0%, 60% { opacity: 1; }
+  to { opacity: 0; }
+}

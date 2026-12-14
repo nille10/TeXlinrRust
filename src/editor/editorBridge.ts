@@ -7,6 +7,7 @@ import { setSearchMarks, type SearchMark } from "./searchMarks";
 let current: EditorView | null = null;
 let loaded: NodeId | null = null;
 let queued: { node: NodeId; marks: SearchMark[]; pos: number } | null = null;
+let queuedLine: { node: NodeId; line: number } | null = null;
 
 export function registerEditor(view: EditorView | null): void {
   current = view;
@@ -37,6 +38,42 @@ export function editorLoaded(node: NodeId | null): void {
     apply(current, queued.marks, queued.pos);
   }
   queued = null;
+  if (current && queuedLine && queuedLine.node === node) {
+    goToLine(current, queuedLine.line);
+  }
+  queuedLine = null;
+}
+
+function goToLine(view: EditorView, line: number) {
+  const doc = view.state.doc;
+  const target = doc.line(Math.max(1, Math.min(line + 1, doc.lines)));
+  view.dispatch({
+    selection: { anchor: target.from },
+    effects: EditorView.scrollIntoView(target.from, { y: "center" }),
+  });
+  view.focus();
+}
+
+/** Setzt den Cursor an den Anfang von Zeile `line` (ab 0) des Eintrags `node`, sobald er geladen ist. */
+export function showLine(node: NodeId, line: number): void {
+  if (current && loaded === node) {
+    queuedLine = null;
+    goToLine(current, line);
+  } else {
+    queuedLine = { node, line };
+  }
+}
+
+/** Zeile (ab 0), in der der Cursor im Eintrag `node` steht; `null`, wenn er nicht geladen ist. */
+export function cursorLine(node: NodeId): number | null {
+  if (!current || loaded !== node) return null;
+  const state = current.state;
+  return state.doc.lineAt(state.selection.main.head).number - 1;
+}
+
+/** Liegt der Fokus gerade im Editor? */
+export function editorFocused(): boolean {
+  return !!current?.hasFocus;
 }
 
 /** Markiert Suchtreffer im Eintrag `node`, sobald er im Editor geladen ist. */

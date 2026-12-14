@@ -6,8 +6,10 @@
 use serde::Serialize;
 use texlinr_core::images::ImageEntry;
 use texlinr_core::latex::escape::title_needs_warning;
+use texlinr_core::latex::SourceMap;
 use texlinr_core::model::{Column, ColumnValue, NodeId, OutlineNode, Project};
 use texlinr_core::outline_ops::{History, Outcome};
+use texlinr_core::pdf::SyncTex;
 use texlinr_core::project_dir::ProjectPaths;
 use texlinr_core::{images, CoreResult};
 
@@ -18,6 +20,14 @@ pub struct Session {
     pub dirty: bool,
     /// Bilder, die beim letzten Einlesen im Ordner `img/` lagen.
     pub images: Vec<ImageEntry>,
+    /// SyncTeX-Daten des zuletzt erfolgreich gebauten PDFs.
+    pub synctex: Option<Synced>,
+}
+
+/// Was die Vorschau braucht, um zwischen PDF und Einträgen zu springen.
+pub struct Synced {
+    pub map: SourceMap,
+    pub synctex: SyncTex,
 }
 
 /// Ein Knoten, wie ihn die Oberfläche anzeigt. `values` hat dieselbe Reihenfolge wie
@@ -67,6 +77,7 @@ impl Session {
             history,
             dirty: false,
             images: Vec::new(),
+            synctex: None,
         }
     }
 

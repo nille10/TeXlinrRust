@@ -4,6 +4,7 @@ use super::bibtex;
 use super::cite::CitationExpander;
 use super::escape::escape_latex;
 use super::figures::FigureReferenceExpander;
+use super::source_map::{SourceMap, SourceSpan};
 use crate::java;
 use crate::model::{
     ImageMeta, LatexExportMode, LatexMetadata, LatexSettings, OutlineNode, PageBreakMode, Project,
@@ -18,6 +19,8 @@ pub struct GeneratedDocument {
     pub tex: String,
     /// Inhalt von `references.bib`, falls es brauchbare Quellen gibt.
     pub bib: Option<String>,
+    /// Welche Zeilen von `main.tex` zu welchem Eintrag gehören (für SyncTeX).
+    pub map: SourceMap,
 }
 
 /// Erzeugt `.tex` und `.bib`.
@@ -37,12 +40,14 @@ pub fn generate(project: &Project, images: &[ImageMeta]) -> GeneratedDocument {
         citations: CitationExpander::new(&sources),
         has_sources: !sources.is_empty(),
     };
-    let body = ctx.body(&project.root);
-    let tex = match settings.mode {
+    let mut spans = Vec::new();
+    let body = ctx.body(&project.root, &mut spans);
+    let (tex, body_line) = match settings.mode {
         LatexExportMode::Expert => ctx.expert_document(&settings.metadata, &body),
         LatexExportMode::Standard => ctx.standard_document(&body),
     };
-    GeneratedDocument { tex, bib }
+    let map = SourceMap::new(spans, body_line);
+    GeneratedDocument { tex, bib, map }
 }
 
 struct Context<'a> {
@@ -55,18 +60,44 @@ struct Context<'a> {
 }
 
 impl Context<'_> {
-    fn body(&self, root: &OutlineNode) -> String {
+    /// Der Hauptteil; `spans` erhält je Eintrag seine Zeilen, gezählt ab dem Anfang des Hauptteils.
+    fn body(&self, root: &OutlineNode, spans: &mut Vec<SourceSpan>) -> String {
         let mut s = String::new();
         for (i, child) in root.children.iter().enumerate() {
             if i > 0 && self.settings.page_break_mode == PageBreakMode::BeforeEachSection {
                 s.push_str("\\clearpage\n\n");
             }
-            self.node(child, 1, &mut s);
+            self.node(child, 1, &mut s, spans);
         }
         s
     }
 
-    fn node(&self, node: &OutlineNode, level: usize, sb: &mut String) {
+    /// Notiz mit aufgelösten `\cite:` und `\fig:`. Liefert außerdem, ab welcher Zeile der
+    /// Ausgabe jede Zeile der Notiz steht (Abbildungen werden mehrzeilig).
+    fn content(&self, content: &str) -> (String, Vec<u32>) {
+        let expanded = self.figures.expand(&self.citations.expand(content));
+        let parts: Vec<String> = content
+            .split('\n')
+            .map(|line| self.figures.expand(&self.citations.expand(line)))
+            .collect();
+        let mut starts = Vec::with_capacity(parts.len());
+        if parts.join("\n") == expanded {
+            let mut line = 0u32;
+            for part in &parts {
+                starts.push(line);
+                line += 1 + part.matches('\n').count() as u32;
+            }
+        } else {
+            // Sollte nicht vorkommen (Kürzel reichen nie über ein Zeilenende); dann eben ungefähr.
+            let total = expanded.matches('\n').count() as u32;
+            for i in 0..parts.len() as u32 {
+                starts.push(i.min(total));
+            }
+        }
+        (expanded, starts)
+    }
+
+    fn node(&self, node: &OutlineNode, level: usize, sb: &mut String, spans: &mut Vec<SourceSpan>) {
         let command = match level {
             1 => "section",
             2 => "subsection",
@@ -75,19 +106,26 @@ impl Context<'_> {
         sb.push('\\');
         sb.push_str(command);
         sb.push('{');
+        let heading = sb.matches('\n').count() as u32;
         sb.push_str(&node.title);
         sb.push_str("}\n");
+        let mut content_lines = Vec::new();
         if !node.content.is_empty() && !java::is_blank(&node.content) {
-            sb.push_str(&self.figures.expand(&self.citations.expand(&node.content)));
+            let (text, starts) = self.content(&node.content);
+            sb.push_str(&text);
             sb.push('\n');
+            content_lines = starts;
         }
+        let end = sb.matches('\n').count() as u32;
+        spans.push(SourceSpan::new(node.id, heading, end, content_lines));
         sb.push('\n');
         for child in &node.children {
-            self.node(child, level + 1, sb);
+            self.node(child, level + 1, sb, spans);
         }
     }
 
-    fn standard_document(&self, body: &str) -> String {
+    /// Das Dokument und die Zeile (ab 0), in der der Hauptteil beginnt.
+    fn standard_document(&self, body: &str) -> (String, u32) {
         let s = self.settings;
         let authors: Vec<String> = s.metadata.autoren.iter().map(|a| escape_latex(a)).collect();
         let mut tex = String::new();
@@ -129,13 +167,14 @@ impl Context<'_> {
         if s.list_of_figures {
             tex.push_str(LIST_OF_FIGURES);
         }
+        let body_line = tex.matches('\n').count() as u32;
         tex.push_str(body);
         tex.push_str(&self.bibliography());
         tex.push_str("\\end{document}\n");
-        tex
+        (tex, body_line)
     }
 
-    fn expert_document(&self, metadata: &LatexMetadata, body: &str) -> String {
+    fn expert_document(&self, metadata: &LatexMetadata, body: &str) -> (String, u32) {
         let s = self.settings;
         let mut tex = String::new();
         tex.push_str(EXPERT_PREAMBLE_HEAD);
@@ -162,10 +201,11 @@ impl Context<'_> {
         } else if s.list_of_figures {
             tex.push_str(LIST_OF_FIGURES);
         }
+        let body_line = tex.matches('\n').count() as u32;
         tex.push_str(body);
         tex.push_str(&self.bibliography());
         tex.push_str("\\end{document}\n");
-        tex
+        (tex, body_line)
     }
 
     fn title_page(&self, m: &LatexMetadata) -> String {

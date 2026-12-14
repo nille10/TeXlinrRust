@@ -329,6 +329,8 @@ export function rowMenu(row: Row | undefined): MenuEntry[] {
       ? [{ label: open ? "Zuklappen" : "Aufklappen", run: A.toggleCurrent } satisfies MenuEntry]
       : []),
     "-",
+    { label: "Im PDF zeigen", shortcut: key("CmdOrCtrl+J"), disabled: !single, run: () => void A.showInPdf() },
+    "-",
     { label: "Löschen", shortcut: isMac() ? "⌫" : "Entf", danger: true, run: () => void A.deleteEntries() },
   ];
 }

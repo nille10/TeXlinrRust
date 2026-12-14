@@ -267,6 +267,21 @@ export interface BuildReport {
   cancelled: boolean;
 }
 
+/** Stelle in einem Eintrag: `line` ist die Zeile der Notiz (ab 0), `null` die Überschrift. */
+export interface SourcePosition {
+  node: NodeId;
+  line: number | null;
+}
+
+/** Stelle im PDF: Seite ab 1, Rechteck in PDF-Punkten ab der linken oberen Ecke. */
+export interface PdfLocation {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ToolStatus {
   path: string | null;
   works: boolean;
@@ -380,6 +395,10 @@ export const ipc = {
   buildStart: () => call<BuildReport>("build_start"),
   buildCancel: () => call<void>("build_cancel"),
   previewPdf: () => bytes("preview_pdf"),
+  synctexEdit: (page: number, x: number, y: number) =>
+    call<SourcePosition | null>("synctex_edit", { page, x, y }),
+  synctexView: (node: NodeId, line: number | null) =>
+    call<PdfLocation | null>("synctex_view", { node, line }),
   exportTex: () => call<string | null>("export_tex"),
   exportPdf: () => call<{ report: BuildReport; saved: string | null } | null>("export_pdf"),
   texStatus: () => call<TexStatus>("tex_status"),

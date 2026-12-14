@@ -6,6 +6,7 @@ import { isMac } from "../lib/platform";
 import { useBuild } from "../state/build";
 import { useProject } from "../state/project";
 import { useSettings } from "../state/settings";
+import { jumpToSource } from "../app/actions";
 import {
   A4, anchoredScroll, clampZoom, fitZoom, INITIAL_ZOOM, layout, nextPreset, renderScale, wheelZoom, zoomLabel,
   type Layout, type PageRect,
@@ -73,13 +74,33 @@ function Page({ pdf, index, rect, scale, visible }: {
   );
 }
 
-/** PDF-Vorschau (ersetzt `PDFPreviewPanel`): Zoom, Verschieben, Seiten nur bei Bedarf rendern. */
+/** CSS-Pixel einer Seite bei Zoom 1 → PDF-Punkte. */
+const PX_TO_PT = 72 / 96;
+
+/** Hervorhebung nach „Im PDF zeigen“: Seite (ab 0) und Rechteck in PDF-Punkten. */
+interface Flash {
+  page: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  seq: number;
+}
+
+/**
+ * PDF-Vorschau (ersetzt `PDFPreviewPanel`): Zoom, Verschieben, Seiten nur bei Bedarf rendern.
+ * Strg/⌘+Klick springt zum Eintrag an dieser Stelle, „Im PDF zeigen“ hierher (SyncTeX).
+ */
 export function PdfPreview() {
   const pdfVersion = useBuild((s) => s.pdfVersion);
   const running = useBuild((s) => s.running);
   const projectDir = useProject((s) => s.snapshot?.dir ?? null);
   const dark = useSettings((s) => s.settings.darkMode);
+  const target = useBuild((s) => s.target);
   const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState<Flash | null>(null);
+  const shownTarget = useRef(0);
   const [pdf, setPdf] = useState<Pdf | null>(null);
   const [zoom, setZoomState] = useState(INITIAL_ZOOM);
   const fitWidth = useRef(true);
@@ -228,10 +249,60 @@ export function PdfPreview() {
     }
   };
 
-  // Ziehen verschiebt die Ansicht.
+  // „Im PDF zeigen“: zur Stelle scrollen (etwa ein Drittel unter den oberen Rand) und sie
+  // kurz hervorheben. Wartet, bis PDF und Fenstergröße bekannt sind.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !target || !pdf || view.w <= 0 || target.seq === shownTarget.current) return;
+    const i = target.page - 1;
+    const rect = current.pages[i];
+    if (!rect || i >= pdf.w.length) return;
+    shownTarget.current = target.seq;
+    const sx = rect.w / (pdf.w[i] * PX_TO_PT);
+    const sy = rect.h / (pdf.h[i] * PX_TO_PT);
+    const top = rect.y + target.y * sy;
+    const left = rect.x + target.x * sx;
+    el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+    if (left < el.scrollLeft || left > el.scrollLeft + el.clientWidth - 40) {
+      el.scrollLeft = Math.max(0, left - 40);
+    }
+    setFlash({ page: i, x: target.x, y: target.y, w: target.width, h: target.height, seq: target.seq });
+  }, [target, pdf, current, view.w]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash((f) => (f?.seq === flash.seq ? null : f)), 2000);
+    return () => clearTimeout(t);
+  }, [flash]);
+
+  /** Punkt im Fenster → Seite (ab 1) und Koordinaten in PDF-Punkten, falls auf einer Seite. */
+  const pdfPoint = (clientX: number, clientY: number) => {
+    const box = content.current?.getBoundingClientRect();
+    if (!box || !pdf) return null;
+    const px = clientX - box.left;
+    const py = clientY - box.top;
+    const i = current.pages.findIndex((r) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+    if (i < 0 || i >= pdf.w.length) return null;
+    const r = current.pages[i];
+    return {
+      page: i + 1,
+      x: ((px - r.x) / r.w) * pdf.w[i] * PX_TO_PT,
+      y: ((py - r.y) / r.h) * pdf.h[i] * PX_TO_PT,
+    };
+  };
+
+  // Ziehen verschiebt die Ansicht; Strg/⌘+Klick springt zum Eintrag.
   const onPointerDown = (e: React.PointerEvent) => {
     const el = scroller.current;
     if (!el || e.button !== 0) return;
+    if (isMac() ? e.metaKey : e.ctrlKey) {
+      const at = pdfPoint(e.clientX, e.clientY);
+      if (at) {
+        e.preventDefault();
+        void jumpToSource(at.page, at.x, at.y);
+      }
+      return;
+    }
     el.focus({ preventScroll: true });
     const start = { x: e.clientX, y: e.clientY, sx: el.scrollLeft, sy: el.scrollTop };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -265,7 +336,9 @@ export function PdfPreview() {
         tabIndex={0}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
-        onDoubleClick={fit}
+        onDoubleClick={(e) => {
+          if (!(isMac() ? e.metaKey : e.ctrlKey)) fit();
+        }}
         onScroll={(e) => {
           const el = e.currentTarget;
           setView((v) => ({ ...v, x: el.scrollLeft, y: el.scrollTop }));
@@ -273,11 +346,26 @@ export function PdfPreview() {
         className="min-h-0 min-w-0 flex-1 cursor-grab overflow-auto outline-none active:cursor-grabbing"
         style={{ background: dark ? "rgb(46 48 52)" : "rgb(105 108 113)" }}
       >
-        <div className="relative" style={{ width: current.width, height: current.height }}>
+        <div ref={content} className="relative" style={{ width: current.width, height: current.height }}>
           {current.pages.map((rect, i) => (
             <Page key={i} pdf={pdf} index={i} rect={rect} scale={scale}
               visible={rect.y + rect.h >= top && rect.y <= bottom} />
           ))}
+          {flash && pdf && current.pages[flash.page] && (() => {
+            const r = current.pages[flash.page];
+            const sx = r.w / (pdf.w[flash.page] * PX_TO_PT);
+            const sy = r.h / (pdf.h[flash.page] * PX_TO_PT);
+            return (
+              <div key={flash.seq} data-synctex-flash aria-hidden
+                className="pointer-events-none absolute rounded-[3px] animate-[synctex-flash_2s_ease-out_forwards]"
+                style={{
+                  left: r.x + flash.x * sx - 3, top: r.y + flash.y * sy - 2,
+                  width: Math.max(flash.w * sx, 12) + 6, height: Math.max(flash.h * sy, 8) + 4,
+                  background: "color-mix(in srgb, var(--accent) 22%, transparent)",
+                  outline: "2px solid color-mix(in srgb, var(--accent) 70%, transparent)",
+                }} />
+            );
+          })()}
         </div>
       </div>
       <div className="absolute right-[14px] bottom-[14px] flex items-center gap-0.5 rounded-[7px] border border-line
