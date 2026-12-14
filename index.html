@@ -7,7 +7,7 @@
   <meta name="description" content="TeXlinr gliedert wissenschaftliche Arbeiten als Baum, erzeugt LaTeX und baut das PDF mit Ihrer lokalen TeX-Distribution. Kostenlos für Windows, macOS und Linux.">
   <meta property="og:title" content="TeXlinr">
   <meta property="og:description" content="Outliner für wissenschaftliche Arbeiten mit LaTeX und PDF-Vorschau.">
-  <meta property="og:image" content="img/app-shell-hell.jpg">
+  <meta property="og:image" content="https://texlinr.de/img/app-synctex.jpg">
   <link rel="icon" href="img/favicon.png">
   <link rel="stylesheet" href="style.css">
   <script src="site.js" defer></script>
@@ -37,8 +37,7 @@
       </div>
       <p class="version" data-version></p>
       <figure class="shot">
-        <img class="light" src="img/app-shell-hell.jpg" alt="TeXlinr im hellen Design: Gliederung links, PDF-Vorschau rechts" width="1600" height="823">
-        <img class="dark" src="img/app-shell-dunkel.jpg" alt="TeXlinr im dunklen Design" width="1600" height="823" loading="lazy">
+        <img src="img/app-synctex.jpg" alt="TeXlinr: Gliederung mit Spalten links, Notiz darunter, PDF-Vorschau rechts" width="1400" height="695">
       </figure>
     </div>
 
@@ -49,23 +48,23 @@
         <div class="grid">
           <div class="card">
             <h3>Gliederung als Baum</h3>
-            <p>Kapitel, Abschnitte und Unterabschnitte per Tastatur anlegen, verschieben, ein- und ausrücken. Eigene Spalten mit Checkboxen oder Text halten Ihren Fortschritt fest.</p>
+            <p>Kapitel und Abschnitte per Tastatur, Rechtsklick-Menü oder Ziehen und Ablegen anlegen und verschieben. Eigene Spalten mit Checkboxen oder Text halten Ihren Fortschritt fest.</p>
           </div>
           <div class="card">
             <h3>PDF auf Knopfdruck</h3>
             <p>Mit <kbd>F5</kbd> baut TeXlinr das PDF über Ihre TeX-Distribution und zeigt es direkt neben dem Text. Fehler erscheinen verständlich mit den passenden Logzeilen.</p>
           </div>
           <div class="card">
+            <h3>Vom PDF zum Text und zurück</h3>
+            <p><kbd>Strg</kbd>+Klick in die Vorschau springt zur passenden Zeile Ihrer Notiz, <kbd>Strg</kbd>+<kbd>J</kbd> zeigt die aktuelle Stelle im PDF.</p>
+          </div>
+          <div class="card">
             <h3>Quellen und Zitate</h3>
-            <p>Neun Quellenarten mit Pflichtfeldern und Schlüsselvorschlag. Beim Schreiben ergänzt <code>\cite:</code> die Zitierschlüssel automatisch, die <code>.bib</code>-Datei entsteht von selbst.</p>
+            <p>Neun Quellenarten mit Pflichtfeldern und Schlüsselvorschlag. Vorhandene <code>.bib</code>-Dateien importieren Sie mit Prüfbericht, beim Schreiben ergänzt <code>\cite:</code> die Schlüssel.</p>
           </div>
           <div class="card">
-            <h3>Bilder verwalten</h3>
-            <p>Bilder per Ziehen und Ablegen importieren, Breite, Platzierung und Beschriftung festlegen und mit Labels im Text referenzieren.</p>
-          </div>
-          <div class="card">
-            <h3>Formalitäten inklusive</h3>
-            <p>Titelblatt, Logo, Seitenränder, Seitenzahlen und Umbrüche einmal ausfüllen. Zwei Vorlagen decken die üblichen Vorgaben von Hochschulen ab.</p>
+            <h3>Bestehende Arbeiten übernehmen</h3>
+            <p>Eine vorhandene <code>.tex</code>-Datei wird zum TeXlinr-Projekt: Gliederung, Text, Titelangaben, Bilder und eigene Pakete werden übernommen.</p>
           </div>
           <div class="card">
             <h3>Offen und lokal</h3>
@@ -76,6 +75,32 @@
     </section>
 
     <section>
+      <div class="wrap">
+        <div class="feature">
+          <div>
+            <h2>Gliedern, wie Sie denken</h2>
+            <p>Rechtsklick auf einen Eintrag öffnet alle Befehle an einer Stelle: Ausschneiden, Einfügen, Umbenennen, Ein- und Ausrücken. Beim Ziehen zeigt eine Einfügelinie genau, wo der Eintrag landet, davor, danach oder darunter.</p>
+          </div>
+          <img src="img/kontextmenu.png" alt="Kontextmenü eines Eintrags in der Gliederung" width="950" height="670" loading="lazy">
+        </div>
+        <div class="feature reverse">
+          <div>
+            <h2>Formatieren ohne Befehle zu tippen</h2>
+            <p>Über dem Notizfeld stehen Knöpfe für fett, kursiv, unterstrichen, deutsche Anführungszeichen, neue Zeile und neuen Absatz. Markierter Text wird umschlossen, alles lässt sich rückgängig machen.</p>
+          </div>
+          <img src="img/formatierung.png" alt="Formatierungsknöpfe über dem Notizfeld" width="840" height="125" loading="lazy">
+        </div>
+        <div class="feature">
+          <div>
+            <h2>Literatur aus .bib übernehmen</h2>
+            <p>TeXlinr prüft die Datei vollständig, bevor es etwas ändert: Sie sehen, welche Quellen hinzukommen, welche übersprungen werden und welche Einträge fehlerhaft sind, mit Zeilennummer. Vorhandene Quellen bleiben unverändert.</p>
+          </div>
+          <img src="img/bib-pruefbericht.jpg" alt="Prüfbericht beim Import einer .bib-Datei" width="1200" height="829" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section class="soft">
       <div class="wrap cta">
         <h2>Bereit zum Schreiben?</h2>
         <p>TeXlinr gibt es für Windows, macOS und Linux. Sie brauchen zusätzlich eine TeX-Distribution wie MiKTeX, MacTeX oder TeX Live; das Handbuch zeigt, wie.</p>

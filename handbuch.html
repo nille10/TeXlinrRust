@@ -28,6 +28,7 @@
       <ol>
         <li><a href="#installation">Installation</a></li>
         <li><a href="#erste-schritte">Erste Schritte</a></li>
+        <li><a href="#tex-import">LaTeX-Datei importieren</a></li>
         <li><a href="#gliederung">Gliederung</a></li>
         <li><a href="#notizen">Notizen und Suche</a></li>
         <li><a href="#bilder">Bilder</a></li>
@@ -59,31 +60,64 @@
       </ol>
 
       <h2 id="erste-schritte">Erste Schritte</h2>
-      <p>Der Startbildschirm bietet drei Wege:</p>
+      <p>Der Startbildschirm bietet vier Wege:</p>
       <ul>
         <li><strong>Neues Projekt:</strong> Namen eingeben und einen Ordner wählen. TeXlinr legt dort die Projektdatei <code>projekt.texlinr</code> und den Bilderordner <code>img/</code> an.</li>
         <li><strong>Projekt öffnen:</strong> eine vorhandene <code>.texlinr</code>-Datei öffnen. Zuletzt verwendete Projekte stehen direkt darunter.</li>
-        <li><strong>Aus TeXlinr 1.x importieren:</strong> Projekte der alten Java-Version (<code>.xml</code> oder <code>.json</code>) übernehmen. Gliederung, Spalten, Notizen, Quellen und Formalitäten werden vollständig übernommen, verwendete Bilder in den neuen Projektordner kopiert. Der Zielordner muss leer sein.</li>
+        <li><strong>LaTeX-Datei importieren:</strong> aus einer vorhandenen <code>.tex</code>-Datei ein neues Projekt anlegen, siehe <a href="#tex-import">LaTeX-Datei importieren</a>.</li>
+        <li><strong>Aus TeXlinr 1.x importieren:</strong> Projekte der alten Java-Version (<code>.xml</code> oder <code>.json</code>) übernehmen. Gliederung, Spalten, Notizen, Quellen und Formalitäten werden vollständig übernommen, verwendete Bilder in den neuen Projektordner kopiert. Der Zielordner muss leer sein. Die Java-Version selbst wird nicht mehr unterstützt.</li>
       </ul>
       <p>Beim nächsten Start öffnet TeXlinr automatisch das zuletzt verwendete Projekt. Ungespeicherte Änderungen erkennen Sie am Stern im Fenstertitel.</p>
       <p>Links wechseln Sie zwischen den vier Bereichen <strong>Gliederung</strong>, <strong>Bilder</strong>, <strong>Formalitäten</strong> und <strong>Quellen</strong> (<kbd>Strg</kbd>+<kbd>1</kbd> bis <kbd>4</kbd>). Rechts steht die PDF-Vorschau.</p>
+
+      <h2 id="tex-import">LaTeX-Datei importieren</h2>
+      <p>Mit <em>Datei → LaTeX-Datei importieren (.tex)</em> holen Sie eine bestehende Arbeit in TeXlinr, etwa aus TeXstudio oder Overleaf. TeXlinr legt daraus ein neues Projekt an und zeigt danach einen Bericht, was übernommen wurde.</p>
+      <ul>
+        <li><strong>Gliederung:</strong> <code>\chapter</code>, <code>\section</code>, <code>\subsection</code> usw. werden Einträge (höchstens drei Ebenen; tiefere Ebenen bleiben als Befehl im Text). Text vor der ersten Überschrift, z.&nbsp;B. eine Zusammenfassung, wird ein eigener Eintrag.</li>
+        <li><strong>Text:</strong> wird Zeichen für Zeichen übernommen, auch Formeln und Codeblöcke. Nichts geht verloren, auch wenn die Datei Fehler enthält.</li>
+        <li><strong>Formalitäten:</strong> Titel, Autoren, Datum, Betreuer und weitere Angaben werden in die Felder der Formalitäten eingetragen.</li>
+        <li><strong>Eigene Präambel:</strong> Pakete, die die TeXlinr-Vorlage nicht selbst lädt (z.&nbsp;B. <code>tikz</code>, <code>amsthm</code>, <code>hyperref</code>), sowie eigene Befehle und Theoreme landen im Feld „Eigene Präambel“.</li>
+        <li><strong>Bilder:</strong> Abbildungen mit <code>\includegraphics</code> kommen in die Bildverwaltung, mit Breite, Platzierung, Unterschrift und Label. Gefundene Bilddateien werden in den Projektordner kopiert; fehlende können Sie nachreichen.</li>
+        <li><strong>Entfällt:</strong> <code>\maketitle</code>, <code>\tableofcontents</code> und <code>\bibliography</code> erzeugt TeXlinr selbst. Ihr Literaturverzeichnis holen Sie über den <a href="#quellen">.bib-Import</a>.</li>
+      </ul>
 
       <h2 id="gliederung">Gliederung</h2>
       <p>Die Gliederung ist ein Baum mit bis zu drei Ebenen (Kapitel, Abschnitt, Unterabschnitt). Jeder Eintrag wird zu einer Überschrift im PDF.</p>
       <h3>Einträge anlegen und bearbeiten</h3>
       <ul>
         <li><kbd>Strg</kbd>+<kbd>W</kbd> legt einen Eintrag auf gleicher Ebene an, <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>R</kbd> einen neuen Eintrag auf oberster Ebene. Einen Untereintrag erstellen Sie über die Werkzeugleiste oder das Menü <em>Gliederung</em>.</li>
-        <li>Umbenennen per Doppelklick oder <kbd>Strg</kbd>+<kbd>Enter</kbd>; löschen mit <kbd>Entf</kbd> oder <kbd>Rücktaste</kbd>, auch bei Mehrfachauswahl.</li>
-        <li>Mit <kbd>Strg</kbd>+<kbd>←</kbd> und <kbd>Strg</kbd>+<kbd>→</kbd> rücken Sie Einträge aus und ein. Per Ziehen und Ablegen verschieben Sie sie davor, danach oder hinein.</li>
+        <li>Umbenennen per Doppelklick, <kbd>F2</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd>; löschen mit <kbd>Entf</kbd> oder <kbd>Rücktaste</kbd>, auch bei Mehrfachauswahl.</li>
+        <li>Mit <kbd>Strg</kbd>+<kbd>←</kbd> und <kbd>Strg</kbd>+<kbd>→</kbd> rücken Sie Einträge aus und ein.</li>
         <li>Ausschneiden, Kopieren und Einfügen funktionieren mit allen Spaltenwerten, auch zwischen zwei Projekten.</li>
         <li><kbd>Enter</kbd> klappt einen Eintrag auf oder zu; das Menü <em>Ansicht</em> klappt alle auf oder zu.</li>
         <li><kbd>Strg</kbd>+<kbd>Z</kbd> und <kbd>Strg</kbd>+<kbd>Y</kbd> machen jeden Schritt rückgängig oder wiederholen ihn.</li>
       </ul>
+      <h3>Kontextmenü</h3>
+      <p>Ein Rechtsklick auf einen Eintrag (oder <kbd>Umschalt</kbd>+<kbd>F10</kbd> bzw. die Kontextmenü-Taste) öffnet alle Befehle für diesen Eintrag: Ausschneiden, Kopieren, Einfügen, Umbenennen, Neuer Eintrag, Neuer Untereintrag, Aus- und Einrücken, Auf-/Zuklappen, Im PDF zeigen und Löschen. Gehört der Eintrag zu einer Mehrfachauswahl, gelten die Befehle für alle gewählten Einträge. Ein Rechtsklick auf die freie Fläche bietet „Neuer Root-Eintrag“, „Einfügen“ und „Alles auf-/zuklappen“.</p>
+      <figure><img src="img/kontextmenu.png" alt="Kontextmenü eines Eintrags" width="950" height="670" loading="lazy"><figcaption>Das Kontextmenü zeigt zu jedem Befehl das Tastenkürzel.</figcaption></figure>
+      <h3>Ziehen und Ablegen</h3>
+      <p>Ziehen Sie einen Eintrag mit der Maus an eine neue Stelle. Eine Linie mit einem Punkt am Anfang zeigt, wo er landet; ihre Einrückung zeigt die Ebene. Lassen Sie den Eintrag auf einem anderen Eintrag los, wird er dessen Untereintrag. Unter dem letzten Eintrag hängt die freie Fläche ihn ans Ende an. <kbd>Esc</kbd> bricht das Ziehen ab.</p>
+      <figure><img src="img/einfuegelinie.png" alt="Einfügelinie beim Ziehen eines Eintrags" width="1200" height="600" loading="lazy"><figcaption>Die Einfügelinie beim Verschieben eines Eintrags.</figcaption></figure>
       <h3>Spalten</h3>
       <p>Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>N</kbd> fügen Sie eine Spalte hinzu, entweder als Checkbox (z.&nbsp;B. „Fertig“, „Korrigiert“) oder als Textfeld (z.&nbsp;B. „Seitenziel“). Spalten lassen sich umbenennen und entfernen und dienen nur Ihrer Planung; sie erscheinen nicht im PDF.</p>
 
       <h2 id="notizen">Notizen und Suche</h2>
       <p>Zu jedem Eintrag gehört ein Textfeld. Was Sie dort schreiben, wird zum Fließtext des Abschnitts. Sie können darin LaTeX-Befehle verwenden. Änderungen werden sofort in den Projektstand übernommen.</p>
+      <h3>Formatierungsknöpfe</h3>
+      <p>Rechts über dem Notizfeld stehen Knöpfe für die häufigsten Auszeichnungen:</p>
+      <table>
+        <thead><tr><th>Knopf</th><th>Fügt ein</th></tr></thead>
+        <tbody>
+          <tr><td><strong>B</strong> fett</td><td><code>\textbf{…}</code></td></tr>
+          <tr><td><em>I</em> kursiv</td><td><code>\textit{…}</code></td></tr>
+          <tr><td><u>U</u> unterstrichen</td><td><code>\underline{…}</code></td></tr>
+          <tr><td>„“ Anführungszeichen</td><td><code>\glqq …\grqq{}</code></td></tr>
+          <tr><td>↵ neue Zeile</td><td><code>\\</code> und Zeilenumbruch</td></tr>
+          <tr><td>¶ neuer Absatz</td><td>Leerzeile</td></tr>
+        </tbody>
+      </table>
+      <p>Ist Text markiert, wird er umschlossen und bleibt markiert, sodass Sie z.&nbsp;B. erst fett und dann kursiv anwenden können. Ohne Markierung steht der Cursor danach in den Klammern. Jeder Klick lässt sich mit <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig machen.</p>
+      <figure><img src="img/formatierung.png" alt="Formatierungsknöpfe über dem Notizfeld" width="840" height="125" loading="lazy"></figure>
       <h3>Vervollständigung</h3>
       <ul>
         <li><code>\cite:</code> schlägt die Zitierschlüssel Ihrer Quellen vor. Nach einem Komma können Sie weitere Schlüssel anhängen.</li>
@@ -119,6 +153,15 @@
         </tbody>
       </table>
       <p>Fehlende Pflichtfelder sind mit ⚠ markiert. TeXlinr schlägt einen eindeutigen Zitierschlüssel vor („Neu erzeugen“ erstellt ihn erneut). Quellen lassen sich duplizieren und löschen. Die Vorschau zeigt die erzeugte <code>.bib</code>-Datei, die Sie kopieren oder speichern können.</p>
+      <h3>Aus .bib importieren</h3>
+      <p>Mit dem Knopf <em>Aus .bib importieren …</em> übernehmen Sie ein vorhandenes Literaturverzeichnis, etwa aus JabRef, Zotero oder Citavi.</p>
+      <ol>
+        <li>Datei wählen. TeXlinr prüft sie vollständig, ohne etwas zu ändern.</li>
+        <li>Der Prüfbericht zeigt, welche Quellen hinzukommen, welche übersprungen werden (Schlüssel schon vorhanden oder doppelt) und welche Einträge fehlerhaft sind, jeweils mit Zeilennummer und Grund. Hinweise nennen Felder, die TeXlinr für die Quellenart nicht kennt.</li>
+        <li>Erst mit „N Quellen hinzufügen“ werden die gültigen Einträge ans Ende der Liste angehängt. Vorhandene Quellen werden nie verändert.</li>
+      </ol>
+      <p>Umlaute in BibTeX-Schreibweise (<code>{\"o}</code>, <code>\ss</code> …) werden in normale Zeichen umgewandelt. Dateien, die nicht in UTF-8 gespeichert sind, liest TeXlinr als Windows-1252 und weist darauf hin.</p>
+      <figure class="wide"><img src="img/bib-pruefbericht.jpg" alt="Prüfbericht beim .bib-Import" width="1200" height="829" loading="lazy"><figcaption>Der Prüfbericht vor dem Import.</figcaption></figure>
 
       <h2 id="formalitaeten">Formalitäten</h2>
       <p>Hier legen Sie fest, wie das Dokument aussieht. Zur Wahl stehen zwei Vorlagen:</p>
@@ -126,7 +169,12 @@
         <li><strong>Standard:</strong> ein einfacher Artikel ohne eigene Titelseite.</li>
         <li><strong>Benutzerdefiniert:</strong> eine Studienarbeit mit Titelseite, Logo, Autoren, Seitenrändern, Seitenzahlen und Umbrüchen.</li>
       </ul>
-      <p>Felder, die zur gewählten Vorlage nicht passen, sind ausgegraut.</p>
+      <p>Felder, die zur gewählten Vorlage nicht passen, sind ausgegraut. Für beide Vorlagen gelten:</p>
+      <ul>
+        <li><strong>Datum:</strong> leer lassen für das Datum des Builds, oder einen festen Text eintragen (z.&nbsp;B. „15. März 2027“).</li>
+        <li><strong>Verzeichnisse:</strong> „Abbildungsverzeichnis einfügen“ setzt ein Verzeichnis aller Abbildungen hinter das Inhaltsverzeichnis. Standardmäßig aus.</li>
+        <li><strong>Eigene Präambel:</strong> zusätzliche Pakete und Befehle, etwa <code>\usepackage{tikz}</code> oder <code>\newcommand</code>. Der Inhalt steht im Dokument direkt vor <code>\begin{document}</code>. Pakete, die die Vorlage schon lädt, werden nicht doppelt geladen.</li>
+      </ul>
 
       <h2 id="pdf">PDF und LaTeX</h2>
       <ul>
@@ -134,6 +182,13 @@
         <li><kbd>Strg</kbd>+<kbd>E</kbd> exportiert das PDF in einen Ordner Ihrer Wahl.</li>
         <li><kbd>Strg</kbd>+<kbd>L</kbd> exportiert das Projekt als LaTeX: <code>.tex</code>, <code>references.bib</code> und <code>img/</code>. So können Sie jederzeit in einem anderen Editor weiterarbeiten.</li>
       </ul>
+      <h3>Vom PDF zum Text und zurück (SyncTeX)</h3>
+      <ul>
+        <li><strong><kbd>Strg</kbd>+Klick</strong> (macOS: <kbd>Cmd</kbd>+Klick) auf eine Stelle in der Vorschau wählt den passenden Eintrag in der Gliederung und setzt den Cursor in die zugehörige Zeile der Notiz.</li>
+        <li><strong><kbd>Strg</kbd>+<kbd>J</kbd></strong>, der Knopf <em>Im PDF zeigen</em> in der Werkzeugleiste oder der gleichnamige Befehl im Kontextmenü scrollt die Vorschau zum gewählten Eintrag und hebt die Stelle kurz hervor. Steht der Cursor im Notizfeld, springt die Vorschau genau zu dieser Zeile.</li>
+      </ul>
+      <p>Das funktioniert nach jedem erfolgreichen Build, ohne zusätzliche Programme.</p>
+      <figure class="wide"><img src="img/app-synctex.jpg" alt="Strg+Klick in der Vorschau hebt die Überschrift hervor und wählt den Eintrag" width="1400" height="695" loading="lazy"><figcaption>Nach <kbd>Strg</kbd>+Klick auf „Einleitung“ ist der Eintrag in der Gliederung gewählt.</figcaption></figure>
       <h3>Vorschau</h3>
       <p>Zoomen mit <kbd>Strg</kbd>+<kbd>Mausrad</kbd> (zum Mauszeiger hin) oder <kbd>Strg</kbd>+<kbd>+</kbd> / <kbd>−</kbd>; <kbd>Strg</kbd>+<kbd>0</kbd> passt auf die Seitenbreite an, <kbd>Strg</kbd>+<kbd>1</kbd> zeigt 100&nbsp;% (wenn die Vorschau den Fokus hat). Mit gedrückter Maustaste verschieben Sie die Seite. Nach einem neuen Build bleibt die Scrollposition erhalten.</p>
 
@@ -161,11 +216,15 @@
           <tr><td><kbd>Strg</kbd>+<kbd>W</kbd></td><td>Neuer Eintrag (auch unter macOS mit Ctrl)</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>R</kbd></td><td>Neuer Eintrag auf oberster Ebene (auch unter macOS mit Ctrl)</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>N</kbd></td><td>Spalte hinzufügen</td></tr>
-          <tr><td><kbd>Strg</kbd>+<kbd>Enter</kbd></td><td>Eintrag umbenennen</td></tr>
+          <tr><td><kbd>F2</kbd> oder <kbd>Strg</kbd>+<kbd>Enter</kbd></td><td>Eintrag umbenennen</td></tr>
+          <tr><td><kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd></td><td>Neuer Untereintrag (außerhalb der Gliederung); in der Gliederung unter Windows und Linux: alles auf-/zuklappen</td></tr>
+          <tr><td><kbd>Umschalt</kbd>+<kbd>F10</kbd></td><td>Kontextmenü des Eintrags</td></tr>
           <tr><td><kbd>Enter</kbd></td><td>Eintrag auf-/zuklappen</td></tr>
           <tr><td><kbd>Entf</kbd> / <kbd>Rücktaste</kbd></td><td>Eintrag löschen</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>←</kbd> / <kbd>→</kbd></td><td>Eintrag ausrücken / einrücken</td></tr>
           <tr><td><kbd>F5</kbd> oder <kbd>Strg</kbd>+<kbd>B</kbd></td><td>PDF bauen</td></tr>
+          <tr><td><kbd>Strg</kbd>+<kbd>J</kbd></td><td>Eintrag bzw. Cursorzeile im PDF zeigen</td></tr>
+          <tr><td><kbd>Strg</kbd>+Klick in die Vorschau</td><td>Zum passenden Eintrag und zur Zeile springen</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>1</kbd> … <kbd>4</kbd></td><td>Bereich wechseln</td></tr>
           <tr><td><kbd>Strg</kbd>+<kbd>,</kbd></td><td>Einstellungen</td></tr>
           <tr><td>2× <kbd>Umschalt</kbd></td><td>Suche</td></tr>
