@@ -77,6 +77,8 @@ export interface KiChatContext {
   title: string;
   text: string;
   selection: boolean;
+  /** Vorhandene Quellen-Schlüssel; die KI darf nur diese zitieren. */
+  citeKeys: string[];
 }
 
 export interface AppInfo {

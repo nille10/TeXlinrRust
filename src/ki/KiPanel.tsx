@@ -5,9 +5,12 @@ import type { AppError } from "../lib/ipc";
 import { useView } from "../state/view";
 import { CodeBlock } from "./CodeBlock";
 import { Formula } from "./Formula";
-import { parseAnswer, splitDisplayMath } from "./parse";
+import { parseAnswer, splitDisplayMath, stripThinking } from "./parse";
+import { ApplyBar, ReplaceDialog } from "./Apply";
+import { QUICK_ACTIONS } from "./quickActions";
+import { inTauri, ipc } from "../lib/ipc";
 import { formatShortcut } from "../lib/platform";
-import { useKi, type KiMessage } from "./store";
+import { useKi, type AttachedContext, type KiMessage } from "./store";
 
 /** Fließtext; abgesetzte Formeln ($$ … $$, \[ … \]) erscheinen als Vorschau. */
 function TextWithMath({ text, done }: { text: string; done: boolean }) {
@@ -27,7 +30,12 @@ function Answer({ message }: { message: KiMessage }) {
     <>
       {segments.map((seg, i) => seg.kind === "text"
         ? <TextWithMath key={i} text={seg.text} done={!message.pending} />
-        : <CodeBlock key={i} code={seg.code} lang={seg.lang} done={seg.closed || !message.pending} />)}
+        : <CodeBlock key={i} code={seg.code} lang={seg.lang} done={seg.closed || !message.pending} answerId={message.id} />)}
+      {!message.pending && !message.error && segments.length > 0 && segments.every((s) => s.kind === "text") && (
+        <div className="-mx-1.5 mt-1 border-t border-line pt-0.5">
+          <ApplyBar text={stripThinking(message.text).trim()} answerId={message.id} withCopy />
+        </div>
+      )}
       {message.pending && (
         <span className="inline-block animate-pulse text-muted" aria-label="Antwort wird geschrieben">▍</span>
       )}
@@ -147,12 +155,39 @@ export function KiPanel() {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
+  const usable = !contextOff && (context.kind === "entry" || context.kind === "selection");
+
+  /** Sichtbarer Kontext plus Quellen-Schlüssel des Projekts. */
+  const attachContext = async (): Promise<AttachedContext | null> => {
+    if (!usable || (context.kind !== "entry" && context.kind !== "selection")) return null;
+    let citeKeys: string[] = [];
+    if (inTauri()) {
+      try {
+        citeKeys = (await ipc.completionItems()).citations.map((c) => c.insert);
+      } catch {
+        citeKeys = [];
+      }
+    }
+    const selection = context.kind === "selection";
+    return {
+      title: context.title,
+      text: context.text,
+      selection,
+      citeKeys,
+      target: selection
+        ? { node: context.node, range: { from: context.from, to: context.to, text: context.text } }
+        : { node: context.node },
+    };
+  };
+
+  const quick = (prompt: string, label: string) => {
+    if (busy || !usable) return;
+    void attachContext().then((attach) => attach && send(prompt, attach, label));
+  };
+
   const submit = () => {
     if (!draft.trim() || busy) return;
-    const attach = !contextOff && (context.kind === "entry" || context.kind === "selection")
-      ? { title: context.title, text: context.text, selection: context.kind === "selection" }
-      : null;
-    send(draft, attach);
+    void attachContext().then((attach) => send(draft, attach));
     setDraft("");
   };
 
@@ -193,6 +228,18 @@ export function KiPanel() {
 
       <div className="shrink-0 border-t border-line p-3">
         <ContextBar context={context} off={contextOff} setOff={setContextOff} />
+        {usable && (
+          <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Schnellaktionen">
+            {QUICK_ACTIONS.map((a) => (
+              <button key={a.id} type="button" disabled={busy} onClick={() => quick(a.prompt, a.label)}
+                className="rounded-full border border-line-strong bg-surface px-2.5 py-0.5 text-[11.5px] text-fg
+                  transition-colors hover:border-accent hover:bg-accent/10 disabled:cursor-not-allowed
+                  disabled:opacity-40">
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface-2 p-1.5
           focus-within:border-accent">
           <textarea
@@ -227,6 +274,7 @@ export function KiPanel() {
           Enter sendet, Umschalt+Enter neue Zeile. Eingaben gehen an den KI-Dienst; der Chat wird nicht gespeichert.
         </p>
       </div>
+      <ReplaceDialog />
     </aside>
   );
 }

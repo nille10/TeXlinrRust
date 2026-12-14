@@ -1,19 +1,14 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { inTauri, ipc } from "../lib/ipc";
+import { ApplyBar, copyText as copy } from "./Apply";
 import { Formula } from "./Formula";
 import { cleanSnippet, formulasForPreview, isMath } from "./parse";
-
-async function copy(text: string) {
-  if (inTauri()) await ipc.copyText(text);
-  else await navigator.clipboard.writeText(text);
-}
 
 /**
  * Codeblock einer Antwort mit Kopieren-Knopf und (bei LaTeX) Formel-Vorschau. Ein komplettes
  * Dokument wird auf seinen Inhalt gekürzt, damit es direkt in einen Eintrag passt.
  */
-export function CodeBlock({ code, lang, done }: { code: string; lang: string; done: boolean }) {
+export function CodeBlock({ code, lang, done, answerId }: { code: string; lang: string; done: boolean; answerId: number }) {
   const [copied, setCopied] = useState(false);
   const math = isMath(lang);
   const snippet = math && done ? cleanSnippet(code) : code;
@@ -28,7 +23,7 @@ export function CodeBlock({ code, lang, done }: { code: string; lang: string; do
         </div>
       )}
       <div className="flex items-center justify-between border-b border-line bg-surface-2 px-2 py-0.5">
-        <span className="font-mono text-[10.5px] text-faint">{lang || "code"}</span>
+        <span className="font-mono text-[10.5px] text-faint">{lang === "text" ? "Text" : lang || "code"}</span>
         <button
           type="button"
           onClick={() => void copy(snippet).then(() => {
@@ -41,8 +36,13 @@ export function CodeBlock({ code, lang, done }: { code: string; lang: string; do
           {copied ? "Kopiert" : "Kopieren"}
         </button>
       </div>
-      <pre className="overflow-x-auto px-2.5 py-2 font-mono text-[12px] leading-relaxed whitespace-pre-wrap
-        break-words text-fg"><code>{snippet}</code></pre>
+      <pre className={`overflow-x-auto px-2.5 py-2 text-[12px] leading-relaxed whitespace-pre-wrap break-words
+        text-fg ${lang === "text" ? "font-sans text-[12.5px]" : "font-mono"}`}><code className="font-[inherit]">{snippet}</code></pre>
+      {done && snippet && (
+        <div className="border-t border-line px-1 py-0.5">
+          <ApplyBar text={snippet} answerId={answerId} />
+        </div>
+      )}
       {shortened && (
         <p className="border-t border-line px-2.5 py-1 text-[10.5px] text-faint">
           Angepasst (Präambel entfernt bzw. fehlendes \end ergänzt), damit der Ausschnitt in einen Eintrag passt.

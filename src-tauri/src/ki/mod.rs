@@ -371,14 +371,24 @@ pub struct ChatContext {
     pub text: String,
     /// `true`: nur die Markierung, sonst der ganze Eintrag.
     pub selection: bool,
+    /// Quellen-Schlüssel des Projekts; nur diese darf die KI in \\cite{} verwenden.
+    #[serde(default)]
+    pub cite_keys: Vec<String>,
 }
 
 /// Obergrenze für den Kontext (Zeichen); die Oberfläche begrenzt schon vorher.
 const MAX_CONTEXT_CHARS: usize = 20_000;
 
-const CONTEXT_RULES: &str = "Der Nutzer hat Text aus seiner Arbeit als Kontext mitgeschickt. \
-Beziehe dich darauf, erfinde nichts dazu, und lass LaTeX-Befehle wie \\cite{}, \\ref{} und \\label{} \
-unverändert.";
+const CONTEXT_RULES: &str = "Der Nutzer hat Text aus seiner Arbeit als Kontext mitgeschickt.\n\
+- Beziehe dich nur darauf. Erfinde keine Quellen, Zitate, Zahlen oder Fakten; formuliere nur aus, \
+was im Text steht.\n\
+- Lass LaTeX-Befehle unverändert: \\cite{}, \\ref{}, \\label{}, Formeln und Umgebungen.\n\
+- Sollst du den Text überarbeiten (glätten, kürzen, übersetzen, ausformulieren, korrigieren), gib \
+den vollständigen neuen Text in genau einem Markdown-Codeblock mit der Sprache text aus \
+(```text … ```), ohne Einleitung davor; danach höchstens ein kurzer Hinweis.";
+
+/// Höchstens so viele Quellen-Schlüssel gehen mit.
+const MAX_CITE_KEYS: usize = 300;
 
 /// Hängt den Kontext sichtbar abgegrenzt vor die letzte Frage.
 fn with_context(question: &str, context: &ChatContext) -> KiResult<String> {
@@ -395,8 +405,23 @@ fn with_context(question: &str, context: &ChatContext) -> KiResult<String> {
         "Text des Eintrags"
     };
     let title = context.title.trim();
+    let keys: Vec<&str> = context
+        .cite_keys
+        .iter()
+        .map(|k| k.trim())
+        .filter(|k| !k.is_empty() && k.len() <= 200)
+        .take(MAX_CITE_KEYS)
+        .collect();
+    let sources = if keys.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "Vorhandene Quellen-Schlüssel (in \\cite{{}} nur diese verwenden): {}\n\n",
+            keys.join(", ")
+        )
+    };
     Ok(format!(
-        "{what} „{title}“:\n\"\"\"\n{text}\n\"\"\"\n\nFrage: {question}"
+        "{what} „{title}“:\n\"\"\"\n{text}\n\"\"\"\n\n{sources}Frage: {question}"
     ))
 }
 
@@ -735,6 +760,7 @@ mod tests {
             title: "Theoreme".into(),
             text: "Satz 1: \\cite{a}".into(),
             selection: false,
+            cite_keys: vec!["a".into(), "b".into()],
         };
         let msgs = build_messages(
             vec![
@@ -759,6 +785,7 @@ mod tests {
         let last = &msgs[3].content;
         assert!(last.starts_with("Text des Eintrags „Theoreme“"));
         assert!(last.contains("Satz 1: \\cite{a}"));
+        assert!(last.contains("Quellen-Schlüssel (in \\cite{} nur diese verwenden): a, b"));
         assert!(last.ends_with("Frage: Glätten bitte"));
 
         let long = ChatContext {

@@ -45,3 +45,14 @@ Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1
   - Leere Einträge gehen nicht mit; ab 12 000 Zeichen erscheint ein Hinweis, nur einen Teil zu markieren.
   - Der Kontext hängt in Rust sichtbar abgegrenzt an der letzten Frage; die Frage im Chat zeigt,
     was mitging. Nichts davon wird gespeichert.
+- Phase 4 (Übernehmen und Schnellaktionen):
+  - An jedem Codeblock (bzw. an Antworten ohne Codeblock): „Ersetzen“ (mit Vorher-Nachher-Ansicht),
+    „Darunter einfügen“, „An Cursor einfügen“, „Kopieren“.
+  - Ersetzen trifft den Eintrag bzw. die Markierung der Frage; hat sich die Stelle verschoben, wird
+    sie wiedergefunden, sonst gibt es eine Meldung statt einer falschen Änderung.
+  - Jede Übernahme ist genau ein Schritt der Editor-Historie (`isolateHistory`), danach liegt der
+    Fokus im Editor: Strg+Z macht sie rückgängig, Strg+Y stellt sie wieder her.
+  - Schnellaktionen über dem Eingabefeld (nur mit Kontext): Stichpunkte → Absatz, Sprachlich
+    glätten, Kürzen, Ins Englische, Formeln prüfen.
+  - Mit Kontext gehen die Quellen-Schlüssel des Projekts mit; die KI darf nur diese zitieren und
+    lässt \cite{}, \ref{}, \label{}, Formeln und Umgebungen unverändert.

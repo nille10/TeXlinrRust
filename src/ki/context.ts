@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from "react";
-import { onEditorSelection, selectedText } from "../editor/editorBridge";
+import { onEditorSelection, selectedRange, selectedText } from "../editor/editorBridge";
+import type { NodeId } from "../lib/ipc";
 import { findNode, useProject } from "../state/project";
 import { useView } from "../state/view";
 
@@ -11,7 +12,8 @@ export type KiContext =
   | { kind: "none" }
   | { kind: "empty"; title: string }
   | { kind: "tooLong"; title: string; length: number }
-  | { kind: "entry" | "selection"; title: string; text: string };
+  | { kind: "entry"; title: string; text: string; node: NodeId }
+  | { kind: "selection"; title: string; text: string; node: NodeId; from: number; to: number };
 
 /** Liest den Kontext aus Gliederung und Editor (nichts wird gespeichert). */
 export function readContext(): KiContext {
@@ -20,16 +22,17 @@ export function readContext(): KiContext {
   const node = findNode(snapshot.root, selection[0]);
   if (!node) return { kind: "none" };
   const title = node.title.trim() || "Ohne Titel";
-  const marked = selectedText(node.id).trim();
-  if (marked) {
+  const range = selectedRange(node.id);
+  const marked = range ? selectedText(node.id) : "";
+  if (range && marked.trim()) {
     return marked.length > MAX_CONTEXT_CHARS
       ? { kind: "tooLong", title, length: marked.length }
-      : { kind: "selection", title, text: marked };
+      : { kind: "selection", title, text: marked, node: node.id, from: range.from, to: range.to };
   }
   const text = node.content.trim();
   if (!text) return { kind: "empty", title };
   if (text.length > MAX_CONTEXT_CHARS) return { kind: "tooLong", title, length: text.length };
-  return { kind: "entry", title, text };
+  return { kind: "entry", title, text: node.content, node: node.id };
 }
 
 /** Kontext, der sich mit Auswahl, Inhalt und Markierung mitändert. */

@@ -44,10 +44,16 @@ describe("KI-Store mit Tauri", () => {
 
   it("schickt Kontext mit und zeigt ihn an der Frage", () => {
     kiChat.mockResolvedValue(undefined);
-    const ctx = { title: "Theoreme", text: "Satz 1", selection: false };
-    useKi.getState().send("Glätten", ctx);
-    expect(kiChat).toHaveBeenCalledWith([{ role: "user", content: "Glätten" }], ctx, expect.any(Function));
-    expect(useKi.getState().messages[0].context).toEqual({ title: "Theoreme", selection: false });
+    const ctx = { title: "Theoreme", text: "Satz 1", selection: false, citeKeys: ["k"], target: { node: 4 } };
+    useKi.getState().send("Bitte glätten: …", ctx, "Sprachlich glätten");
+    expect(kiChat).toHaveBeenCalledWith(
+      [{ role: "user", content: "Bitte glätten: …" }],
+      { title: "Theoreme", text: "Satz 1", selection: false, citeKeys: ["k"] },
+      expect.any(Function),
+    );
+    const [question] = useKi.getState().messages;
+    expect(question.text).toBe("Sprachlich glätten");
+    expect(question.context).toEqual({ title: "Theoreme", selection: false, target: { node: 4 } });
   });
 
   it("zeigt Fehler an der Antwort", async () => {

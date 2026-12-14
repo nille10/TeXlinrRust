@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from "../app/AppShell";
 import { commandForKey } from "../app/commands";
@@ -50,7 +50,7 @@ describe("KI-Assistent", () => {
       expect(screen.getByRole("complementary", { name: "KI-Assistent" })).toBeInTheDocument();
     });
 
-    it("Enter sendet, Umschalt+Enter nicht; Platzhalter-Antwort erscheint", () => {
+    it("Enter sendet, Umschalt+Enter nicht; Platzhalter-Antwort erscheint", async () => {
       vi.useFakeTimers();
       render(<AppShell />);
       fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
@@ -59,6 +59,7 @@ describe("KI-Assistent", () => {
       fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
       expect(useKi.getState().messages).toHaveLength(0);
       fireEvent.keyDown(input, { key: "Enter" });
+      await act(async () => undefined);
       expect(screen.getByText("Summenformel")).toBeInTheDocument();
       expect(input).toHaveValue("");
       act(() => vi.advanceTimersByTime(500));
@@ -134,17 +135,18 @@ describe("KI-Kontext", () => {
     expect(screen.getByTestId("ki-context")).toBeInTheDocument();
   });
 
-  it("schickt den Kontext mit der Frage und zeigt ihn an der Nachricht", () => {
+  it("schickt den Kontext mit der Frage und zeigt ihn an der Nachricht", async () => {
     render(<AppShell />);
     fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
     act(() => useProject.setState({ selection: [1] }));
     const input = screen.getByRole("textbox", { name: "Nachricht an den KI-Assistenten" });
     fireEvent.change(input, { target: { value: "Bitte glätten" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(useKi.getState().messages[0].context).toEqual({ title: "Theoreme und Beweise", selection: false });
+    await waitFor(() => expect(useKi.getState().messages).toHaveLength(2));
+    expect(useKi.getState().messages[0].context).toEqual({ title: "Theoreme und Beweise", selection: false, target: { node: 1 } });
   });
 
-  it("leere und zu lange Einträge gehen nicht mit", () => {
+  it("leere und zu lange Einträge gehen nicht mit", async () => {
     render(<AppShell />);
     fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
     act(() => useProject.setState({ selection: [2] }));
@@ -154,6 +156,7 @@ describe("KI-Kontext", () => {
     const input = screen.getByRole("textbox", { name: "Nachricht an den KI-Assistenten" });
     fireEvent.change(input, { target: { value: "x" } });
     fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(useKi.getState().messages).toHaveLength(2));
     expect(useKi.getState().messages[0].context).toBeUndefined();
   });
 });

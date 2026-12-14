@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { KiTarget } from "../editor/editorBridge";
 import { inTauri, ipc, toAppError, type AppError, type KiChatContext, type KiChatMessage, type KiConfig } from "../lib/ipc";
 
 /**
@@ -12,8 +13,22 @@ export interface KiMessage {
   text: string;
   pending?: boolean;
   error?: AppError;
-  /** Mitgeschickter Kontext (nur Titel und Art, zur Anzeige an der Frage). */
-  context?: { title: string; selection: boolean };
+  /** Was an die KI ging, wenn es von der Anzeige abweicht (Schnellaktionen). */
+  sent?: string;
+  /** Mitgeschickter Kontext: Titel und Art zur Anzeige, Ziel für „Ersetzen“. */
+  context?: { title: string; selection: boolean; target: KiTarget };
+}
+
+/** Kontext, der mit einer Frage geht (Text für die KI, Ziel für spätere Übernahme). */
+export interface AttachedContext extends KiChatContext {
+  target: KiTarget;
+}
+
+/** Kontext der Frage, auf die `answerId` antwortet (für Ersetzen/Darunter einfügen). */
+export function contextOfAnswer(messages: KiMessage[], answerId: number) {
+  const i = messages.findIndex((m) => m.id === answerId);
+  for (let j = i - 1; j >= 0; j--) if (messages[j].role === "user") return messages[j].context ?? null;
+  return null;
 }
 
 /** Standard-Adresse der SAIA Academic Cloud (OpenAI-kompatibel, siehe docs.ai.gwdg.de). */
@@ -37,7 +52,7 @@ interface KiStore {
   toggle: () => void;
   newChat: () => void;
   stop: () => void;
-  send: (text: string, context?: KiChatContext | null) => void;
+  send: (text: string, context?: AttachedContext | null, label?: string) => void;
   loadConnection: () => Promise<void>;
   saveConfig: (config: KiConfig) => Promise<void>;
   saveToken: (token: string) => Promise<void>;
@@ -96,13 +111,13 @@ export const useKi = create<KiStore>((set, get) => {
     },
     stop: cancel,
 
-    send: (raw, context = null) => {
+    send: (raw, context = null, label) => {
       const text = raw.trim();
       if (!text || get().busy) return;
       const history: KiChatMessage[] = [
         ...get().messages
           .filter((m) => !m.error && !m.pending && m.text)
-          .map((m) => ({ role: m.role, content: m.text })),
+          .map((m) => ({ role: m.role, content: m.sent ?? m.text })),
         { role: "user", content: text },
       ];
       const answerId = nextId + 1;
@@ -114,8 +129,9 @@ export const useKi = create<KiStore>((set, get) => {
           {
             id: nextId++,
             role: "user",
-            text,
-            context: context ? { title: context.title, selection: context.selection } : undefined,
+            text: label ?? text,
+            sent: label ? text : undefined,
+            context: context ? { title: context.title, selection: context.selection, target: context.target } : undefined,
           },
           { id: nextId++, role: "assistant", text: "", pending: true },
         ],
@@ -131,7 +147,10 @@ export const useKi = create<KiStore>((set, get) => {
         return;
       }
 
-      ipc.kiChat(history, context, (delta) => {
+      const sentContext: KiChatContext | null = context
+        ? { title: context.title, text: context.text, selection: context.selection, citeKeys: context.citeKeys }
+        : null;
+      ipc.kiChat(history, sentContext, (delta) => {
         if (request === current) patchMessage(answerId, (m) => ({ text: m.text + delta }));
       })
         .then(() => {
