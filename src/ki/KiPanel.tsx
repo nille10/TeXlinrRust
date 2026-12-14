@@ -108,19 +108,23 @@ function ContextBar({ context, off, setOff }: { context: KiContext; off: boolean
     );
   }
   return (
-    <div className={`${chip} mb-2 bg-accent-light/60 text-fg ring-1 ring-accent/20`} data-testid="ki-context">
-      <Paperclip size={12} className="shrink-0 text-accent" />
+    <div className="mb-2 flex min-w-0 items-center gap-2 rounded-lg bg-accent/10 py-1 pr-1 pl-2.5 text-[12px]
+      text-fg ring-1 ring-accent/35" data-testid="ki-context">
+      <Paperclip size={13} className="shrink-0 text-accent" />
       <span className="min-w-0 flex-1 truncate">
-        {context.kind === "selection"
-          ? <>Markierung: {context.title}</>
-          : <>Kontext: {context.title}</>}
+        <span className="text-muted">{context.kind === "selection" ? "Markierung:" : "Kontext:"}</span>{" "}
+        <span className="font-medium">{context.title}</span>
       </span>
       {context.kind === "selection" && (
-        <span className="shrink-0 text-[10.5px] text-muted">{context.text.length.toLocaleString("de-DE")} Zeichen</span>
+        <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10.5px] font-medium text-white">
+          {context.text.length.toLocaleString("de-DE")} Zeichen
+        </span>
       )}
       <button type="button" onClick={() => setOff(true)} aria-label="Kontext nicht mitschicken"
-        title="Kontext nicht mitschicken" className="rounded p-0.5 text-muted hover:bg-hover hover:text-fg">
-        <X size={12} />
+        title="Kontext nicht mitschicken"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-fg transition-colors
+          hover:bg-accent/20">
+        <X size={14} strokeWidth={2.25} />
       </button>
     </div>
   );
