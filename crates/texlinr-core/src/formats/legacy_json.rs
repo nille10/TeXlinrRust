@@ -72,11 +72,26 @@ fn formalities(s: &LatexSettings) -> String {
         "    \"autoren\" : {},\n",
         string_array(&m.autoren)
     ));
-    sb.push_str(&format!(
-        "    \"betreuer\" : {}\n",
-        string_array(&m.betreuer)
-    ));
-    sb.push_str("  },\n");
+    // Neu gegenüber Java; nur wenn gesetzt, damit die Datei sonst wie in Java bleibt.
+    let mut extra = Vec::new();
+    if !m.datum.is_empty() {
+        extra.push(format!("    \"datum\" : \"{}\"", escape_json(&m.datum)));
+    }
+    if s.list_of_figures {
+        extra.push("    \"listOfFigures\" : true".to_string());
+    }
+    if !s.preamble.is_empty() {
+        extra.push(format!(
+            "    \"preamble\" : \"{}\"",
+            escape_json(&s.preamble)
+        ));
+    }
+    sb.push_str(&format!("    \"betreuer\" : {}", string_array(&m.betreuer)));
+    for e in &extra {
+        sb.push_str(",\n");
+        sb.push_str(e);
+    }
+    sb.push_str("\n  },\n");
     sb
 }
 
@@ -428,6 +443,9 @@ impl Parser {
                 "ort" => m.ort = p.string()?,
                 "autoren" => m.autoren = p.string_array()?,
                 "betreuer" => m.betreuer = p.string_array()?,
+                "datum" => m.datum = p.string()?,
+                "listOfFigures" => s.list_of_figures = java::parse_boolean(&p.literal()),
+                "preamble" => s.preamble = p.string()?,
                 _ => p.skip_value()?,
             }
             Ok(())

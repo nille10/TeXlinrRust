@@ -353,3 +353,30 @@ fn own_preamble_does_not_reload_template_packages() {
         "\\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=teal]{hyperref}\n"
     ));
 }
+
+/// Datum, Abbildungsverzeichnis und eigene Präambel überstehen den Export nach XML und JSON.
+#[test]
+fn new_settings_survive_xml_and_json() {
+    let mut p = import(&fixture(), "x", &none).project;
+    p.formalities.list_of_figures = true;
+    p.formalities.metadata.datum = "1. Mai 2026 \"<&>\"".into();
+    p.formalities
+        .preamble
+        .push_str("\n% Tab\tund \\ Backslash & <Klammern>\n\n  eingerückt");
+    let expected = p.formalities.clone();
+
+    let (from_xml, _) = legacy_xml::read(&legacy_xml::write(&p)).unwrap();
+    assert_eq!(from_xml.formalities, expected);
+    let (from_json, _) =
+        texlinr_core::formats::legacy_json::read(&texlinr_core::formats::legacy_json::write(&p))
+            .unwrap();
+    assert_eq!(from_json.formalities, expected);
+
+    // Ohne die neuen Angaben bleiben die Dateien wie in Java (ohne neue Felder).
+    let plain = Project::default();
+    let xml = legacy_xml::write(&plain);
+    let json = texlinr_core::formats::legacy_json::write(&plain);
+    for key in ["datum", "listOfFigures", "preamble"] {
+        assert!(!xml.contains(key) && !json.contains(key), "{key}");
+    }
+}
