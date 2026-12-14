@@ -64,6 +64,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::app_features,
             commands::app::open_manual,
             commands::app::log_message,
             commands::app::ui_schema,

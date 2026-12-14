@@ -50,6 +50,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   texDirectory: null,
 };
 
+/** Eingeschaltete Cargo-Features (`app_features`). */
+export interface Features {
+  kiChat: boolean;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -339,6 +344,7 @@ type Sel = { selection: NodeId[] };
 
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
+  appFeatures: () => call<Features>("app_features"),
   openManual: () => call<void>("open_manual"),
   log: (level: "error" | "warn" | "info", message: string) =>
     call<void>("log_message", { level, message }),

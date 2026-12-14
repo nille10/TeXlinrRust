@@ -1,0 +1,29 @@
+# KI-Assistent (experimentell)
+
+Nur auf dem Branch `claude/project-thread-ybnafq`, wird nicht nach `main` gemergt und kommt nicht
+in die öffentlichen Releases. Der ganze Assistent hängt am Cargo-Feature `ki-chat`, das
+standardmäßig aus ist. Ohne das Feature zeigt die App weder Knopf noch Panel noch Einstellungen.
+
+## Bauen mit KI-Assistent
+
+```bash
+git checkout claude/project-thread-ybnafq
+npm ci
+npm run tauri dev -- --features ki-chat      # Entwickeln
+npm run tauri build -- --features ki-chat    # Installationspaket
+```
+
+Ohne `--features ki-chat` entsteht die normale App ohne Assistent.
+
+Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1420/?ki` öffnen.
+
+## Grundregeln
+
+- API-Token nur im Schlüsselspeicher des Betriebssystems, API-Aufrufe nur in Rust.
+- Chat nur im Arbeitsspeicher; Schließen des Panels leert ihn.
+- Jede Änderung der KI am Dokument ist ein einzelner Schritt für Strg+Z / Strg+Y.
+
+## Stand
+
+- Phase 1 (UI): KI-Knopf unten links (Strg+K), Chat-Panel neben der Vorschau mit
+  Platzhalter-Antworten, Einstellungen → KI-Verbindung (Token-Feld maskiert, Modell).

@@ -8,6 +8,8 @@
 import * as A from "./actions";
 import { isMac } from "../lib/platform";
 import { useView, type Area } from "../state/view";
+import { useFeatures } from "../state/features";
+import { useKi } from "../ki/store";
 import { editorFocused, runEditorCommand } from "../editor/editorBridge";
 
 const AREAS: Record<string, Area> = {
@@ -73,6 +75,9 @@ const HANDLERS: Record<string, () => void> = {
   build: () => void A.build(),
   "view.showInPdf": () => void A.showInPdf(editorFocused()),
   "settings.open": () => useView.getState().setSettingsOpen(true),
+  "ki.toggle": () => {
+    if (useFeatures.getState().kiChat) useKi.getState().toggle();
+  },
 };
 
 const recent = new Map<string, { at: number; source: "menu" | "key" }>();
@@ -119,6 +124,7 @@ export function commandForKey(e: KeyboardEvent, mac: boolean = isMac()): string 
         case "y": return "edit.redo";
         case "b": return "build";
         case "j": return "view.showInPdf";
+        case "k": return useFeatures.getState().kiChat ? "ki.toggle" : null;
         case ",": return "settings.open";
         case "1": return "view.tree";
         case "2": return "view.images";
