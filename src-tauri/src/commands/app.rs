@@ -27,6 +27,22 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
     }
 }
 
+/// Eingeschaltete Cargo-Features, die die Oberfläche kennen muss.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Features {
+    /// Experimenteller KI-Assistent (`--features ki-chat`). Ohne das Feature zeigt die
+    /// Oberfläche weder Knopf noch Panel noch Einstellungen dazu.
+    pub ki_chat: bool,
+}
+
+#[tauri::command]
+pub fn app_features() -> Features {
+    Features {
+        ki_chat: cfg!(feature = "ki-chat"),
+    }
+}
+
 /// Öffnet das Handbuch im Standardbrowser. Die URL ist fest, das Frontend kann keine
 /// beliebigen Adressen öffnen lassen.
 #[tauri::command]

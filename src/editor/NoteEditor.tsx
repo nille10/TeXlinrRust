@@ -11,7 +11,7 @@ import { ipc, type NodeId } from "../lib/ipc";
 import { debounced, registerFlush } from "../lib/pending";
 import { reportError } from "../lib/errors";
 import { findNode, useProject } from "../state/project";
-import { editorLoaded, registerEditor } from "./editorBridge";
+import { editorLoaded, registerEditor, selectionWatcher } from "./editorBridge";
 import { searchMarks, setSearchMarks } from "./searchMarks";
 import { candidates, findContext, MAX_ROWS } from "./completion";
 import { formatChange, type FormatId } from "./formatting";
@@ -152,6 +152,7 @@ export function NoteEditor() {
         doc: "",
         extensions: [
           ...extensions(editable.current),
+          selectionWatcher,
           EditorView.updateListener.of((u) => {
             const id = loadedId.current;
             if (!u.docChanged || id === null || u.transactions.every((t) => t.annotation(external))) return;
@@ -171,6 +172,8 @@ export function NoteEditor() {
       registerEditor(null);
       view.destroy();
       viewRef.current = null;
+      // Ein neuer Editor (z. B. doppelte Effekte im Entwicklungsmodus) lädt den Eintrag neu.
+      loadedId.current = null;
     };
   }, []);
 

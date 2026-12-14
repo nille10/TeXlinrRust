@@ -6,6 +6,8 @@ import { DEFAULT_SETTINGS, type AppSettings } from "../lib/ipc";
 import { useSettings } from "../state/settings";
 import { useView } from "../state/view";
 import { LatexTab } from "./LatexTab";
+import { useFeatures } from "../state/features";
+import { KiSettingsTab } from "../ki/KiSettingsTab";
 
 const COLORS: { key: keyof Pick<AppSettings, "accent" | "accentDark" | "accentLight">; label: string }[] = [
   { key: "accent", label: "Akzentfarbe" },
@@ -18,6 +20,9 @@ export function SettingsDialog() {
   const { settingsOpen, setSettingsOpen, settingsTab: tab } = useView();
   const setTab = (t: typeof tab) => setSettingsOpen(true, t);
   const { settings, update } = useSettings();
+  const kiChat = useFeatures((s) => s.kiChat);
+  const tabs: [typeof tab, string][] = [["general", "Allgemein"], ["colors", "Farben"], ["latex", "LaTeX"]];
+  if (kiChat) tabs.push(["ki", "KI-Verbindung"]);
 
   return (
     <Dialog
@@ -27,7 +32,7 @@ export function SettingsDialog() {
       footer={<Button onClick={() => setSettingsOpen(false)}>Schließen</Button>}
     >
       <div role="tablist" className="mb-4 inline-flex rounded-lg bg-surface-2 p-0.5 ring-1 ring-line">
-        {([["general", "Allgemein"], ["colors", "Farben"], ["latex", "LaTeX"]] as const).map(([id, label]) => (
+        {tabs.map(([id, label]) => (
           <button
             key={id}
             role="tab"
@@ -94,6 +99,7 @@ export function SettingsDialog() {
       )}
 
       {tab === "latex" && <LatexTab />}
+      {tab === "ki" && kiChat && <KiSettingsTab />}
     </Dialog>
   );
 }

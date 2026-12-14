@@ -10,6 +10,12 @@ rust-version.workspace = true
 name = "texlinr_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+default = ["ki-chat"]
+# KI-Assistent (eigener API-Token, z. B. SAIA Academic Cloud). Ohne ihn bauen:
+# npm run tauri build -- --no-default-features
+ki-chat = ["dep:keyring", "dep:reqwest", "dep:futures-util"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -26,6 +32,10 @@ tracing.workspace = true
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2"
 anyhow = "1"
+# Nur mit Feature ki-chat: Schlüsselspeicher des Betriebssystems und HTTP-Client.
+keyring = { version = "4", optional = true }
+reqwest = { version = "0.13", optional = true, default-features = false, features = ["native-tls", "stream", "json", "http2", "charset", "system-proxy"] }
+futures-util = { version = "0.3", optional = true, default-features = false }
 
 [dev-dependencies]
 tempfile.workspace = true

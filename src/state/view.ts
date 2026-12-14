@@ -14,7 +14,7 @@ interface ViewStore {
   area: Area;
   previewVisible: boolean;
   settingsOpen: boolean;
-  settingsTab: "general" | "colors" | "latex";
+  settingsTab: "general" | "colors" | "latex" | "ki";
   searchOpen: boolean;
   status: string;
   prompt: Prompt | null;

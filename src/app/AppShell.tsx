@@ -11,6 +11,9 @@ import { SettingsDialog } from "../settings/SettingsDialog";
 import { useProject } from "../state/project";
 import { useSchema } from "../state/schema";
 import { useView } from "../state/view";
+import { useFeatures } from "../state/features";
+import { KiPanel } from "../ki/KiPanel";
+import { useKi } from "../ki/store";
 import * as A from "./actions";
 import { handleGlobalKey, runCommand } from "./commands";
 import { Sidebar } from "./Sidebar";
@@ -22,9 +25,12 @@ import { WorkArea } from "./WorkArea";
 export function AppShell() {
   const previewVisible = useView((s) => s.previewVisible);
   const hasProject = useProject((s) => s.snapshot !== null);
+  const kiChat = useFeatures((s) => s.kiChat);
+  const kiOpen = useKi((s) => s.open) && kiChat;
 
   useEffect(() => {
     void useSchema.getState().load();
+    void useFeatures.getState().load();
     void A.restoreLastProject();
     const unlisten = [
       onMenu((id) => {
@@ -54,6 +60,7 @@ export function AppShell() {
           minSecond={280}
           showSecond={previewVisible}
         />
+        {kiOpen && <KiPanel />}
       </div>
       <StatusBar />
       {hasProject && <SearchOverlay />}

@@ -9,6 +9,8 @@ Projekte, Gliederung (mit Drag & Drop und Kontextmenü), Notizeditor mit Formati
 Bilder, Quellen und PDF-Erzeugung laufen. Importiert werden `.tex`-Dateien (inkl. eigener Präambel,
 Datum und Abbildungsverzeichnis, die auch in JSON und XML gespeichert werden) und `.bib`-Dateien.
 SyncTeX: Strg+Klick in der Vorschau springt zum Eintrag, Strg+J oder „Im PDF zeigen“ zurück ins PDF.
+Der KI-Assistent (Strg+K) hilft mit Formeln und Texten; er braucht einen eigenen API-Token, siehe
+`docs/KI-CHAT.md`.
 Analyse und Entscheidungen stehen in `docs/migration-analysis/` und `docs/architecture/`.
 
 ## Voraussetzungen

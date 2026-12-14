@@ -19,3 +19,8 @@ vi.mock("../lib/pdf", () => ({
   loadPdf: () => Promise.reject(new Error("kein pdf.js in Tests")),
   pdfThumbnail: () => Promise.reject(new Error("kein pdf.js in Tests")),
 }));
+
+// jsdom misst keine Textbereiche; CodeMirror misst im nächsten Animation-Frame.
+const noRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+Range.prototype.getClientRects ??= noRects;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();
