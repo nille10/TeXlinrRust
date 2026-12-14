@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formulaForPreview, isMath, parseAnswer, stripThinking } from "./parse";
+import { cleanSnippet, formulasForPreview, isMath, parseAnswer, splitDisplayMath, stripThinking } from "./parse";
 
 describe("parseAnswer", () => {
   it("trennt Text und Codeblöcke", () => {
@@ -24,10 +24,27 @@ describe("parseAnswer", () => {
 });
 
 describe("Formel-Vorschau", () => {
-  it("entfernt Begrenzer", () => {
-    expect(formulaForPreview("$$ a+b $$")).toBe("a+b");
-    expect(formulaForPreview("\\[x\\]")).toBe("x");
-    expect(formulaForPreview("\\sum x")).toBe("\\sum x");
+  const doc = "\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n\n\\[\n\\frac{dN}{dt} = rN\n\\]\n\n\\end{document}";
+
+  it("kürzt ein ganzes Dokument auf den Inhalt", () => {
+    expect(cleanSnippet(doc)).toBe("\\[\n\\frac{dN}{dt} = rN\n\\]");
+  });
+
+  it("findet Formeln in Umgebungen und nackte Formeln", () => {
+    expect(formulasForPreview(doc)).toEqual(["\\frac{dN}{dt} = rN"]);
+    expect(formulasForPreview("$$ a+b $$")).toEqual(["a+b"]);
+    expect(formulasForPreview("Es gilt $x$ und\n\\[y\\]")).toEqual(["x", "y"]);
+    expect(formulasForPreview("\\begin{equation}\\label{e} z \\end{equation}")).toEqual(["z"]);
+    expect(formulasForPreview("\\begin{align}a&=b\\end{align}")).toEqual(["\\begin{align*}a&=b\\end{align*}"]);
+    expect(formulasForPreview("\\sum x")).toEqual(["\\sum x"]);
+  });
+
+  it("erkennt abgesetzte Formeln im Fließtext", () => {
+    expect(splitDisplayMath("Form: $$\\frac{a}{b}$$ fertig")).toEqual([
+      { kind: "text", text: "Form: " },
+      { kind: "math", formula: "\\frac{a}{b}" },
+      { kind: "text", text: " fertig" },
+    ]);
   });
 
   it("nur für LaTeX", () => {

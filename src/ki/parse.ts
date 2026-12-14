@@ -43,15 +43,47 @@ export function isMath(lang: string): boolean {
   return ["", "latex", "tex", "math", "katex"].includes(lang);
 }
 
-/** Entfernt Mathe-Begrenzer, die KaTeX nicht braucht ($$ … $$, \[ … \], $ … $). */
-export function formulaForPreview(code: string): string {
-  let f = code.trim();
-  const pairs: [string, string][] = [["$$", "$$"], ["\\[", "\\]"], ["\\(", "\\)"], ["$", "$"]];
-  for (const [a, b] of pairs) {
-    if (f.startsWith(a) && f.endsWith(b) && f.length > a.length + b.length) {
-      f = f.slice(a.length, f.length - b.length).trim();
-      break;
-    }
+const PREAMBLE_LINE = /^\s*\\(documentclass|usepackage|title|author|date|maketitle)\b.*$/gm;
+
+/**
+ * Macht aus einem Codeblock einen Ausschnitt, der in einen TeXlinr-Eintrag passt: Ein komplettes
+ * Dokument (\documentclass … \begin{document} … \end{document}) wird auf seinen Inhalt gekürzt.
+ */
+export function cleanSnippet(code: string): string {
+  let c = code;
+  const body = /\\begin\{document\}([\s\S]*?)(\\end\{document\}|$)/.exec(c);
+  if (body) c = body[1];
+  c = c.replace(PREAMBLE_LINE, "");
+  return c.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+const MATH = /\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\begin\{(equation|align|gather|multline)(\*?)\}([\s\S]+?)\\end\{\3\4\}|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
+
+/** Alle Formeln eines Ausschnitts, bereit für KaTeX. Ohne Mathe-Umgebung gilt der ganze Text als Formel. */
+export function formulasForPreview(code: string): string[] {
+  const clean = cleanSnippet(code);
+  const found: string[] = [];
+  for (const m of clean.matchAll(MATH)) {
+    if (m[1] ?? m[2]) found.push((m[1] ?? m[2]).trim());
+    else if (m[3]) {
+      // equation hat in KaTeX keine eigene Umgebung; align/gather/multline mit * schon.
+      found.push(m[3] === "equation" ? m[5].trim() : `\\begin{${m[3]}*}${m[5]}\\end{${m[3]}*}`);
+    } else if (m[6] ?? m[7]) found.push((m[6] ?? m[7]).trim());
   }
-  return f;
+  return (found.length ? found : [clean]).map((f) => f.replace(/\\(label|nonumber|notag)(\{[^}]*\})?/g, "").trim());
+}
+
+/** Teilt Fließtext in Text und abgesetzte Formeln ($$ … $$, \[ … \]) für die Vorschau. */
+export type TextPart = { kind: "text"; text: string } | { kind: "math"; formula: string };
+
+export function splitDisplayMath(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let pos = 0;
+  for (const m of text.matchAll(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g)) {
+    if (m.index > pos) parts.push({ kind: "text", text: text.slice(pos, m.index) });
+    parts.push({ kind: "math", formula: (m[1] ?? m[2]).trim() });
+    pos = m.index + m[0].length;
+  }
+  if (pos < text.length) parts.push({ kind: "text", text: text.slice(pos) });
+  return parts;
 }

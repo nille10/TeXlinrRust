@@ -1,47 +1,36 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { inTauri, ipc } from "../lib/ipc";
-import { formulaForPreview, isMath } from "./parse";
+import { Formula } from "./Formula";
+import { cleanSnippet, formulasForPreview, isMath } from "./parse";
 
 async function copy(text: string) {
   if (inTauri()) await ipc.copyText(text);
   else await navigator.clipboard.writeText(text);
 }
 
-type Preview = { html: string } | { error: string } | null;
-
-/** KaTeX wird erst beim ersten Bedarf geladen. */
-async function renderFormula(formula: string): Promise<Preview> {
-  const [{ default: katex }] = await Promise.all([import("katex"), import("katex/dist/katex.min.css")]);
-  try {
-    return { html: katex.renderToString(formula, { displayMode: true, throwOnError: true, strict: "ignore" }) };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message.replace(/^KaTeX parse error: /, "") : String(e) };
-  }
-}
-
-/** Codeblock einer Antwort mit Kopieren-Knopf und (bei LaTeX) Formel-Vorschau. */
+/**
+ * Codeblock einer Antwort mit Kopieren-Knopf und (bei LaTeX) Formel-Vorschau. Ein komplettes
+ * Dokument wird auf seinen Inhalt gekürzt, damit es direkt in einen Eintrag passt.
+ */
 export function CodeBlock({ code, lang, done }: { code: string; lang: string; done: boolean }) {
   const [copied, setCopied] = useState(false);
-  const [preview, setPreview] = useState<Preview>(null);
   const math = isMath(lang);
-
-  useEffect(() => {
-    if (!done || !math || !code.trim()) return;
-    let alive = true;
-    void renderFormula(formulaForPreview(code)).then((p) => alive && setPreview(p));
-    return () => {
-      alive = false;
-    };
-  }, [code, done, math]);
+  const snippet = math && done ? cleanSnippet(code) : code;
+  const shortened = snippet !== code.trim();
 
   return (
     <div className="my-1.5 overflow-hidden rounded-lg border border-line bg-surface">
+      {math && done && snippet && (
+        <div className="flex flex-col gap-1 border-b border-line px-2.5 py-2" aria-label="Formel-Vorschau">
+          {formulasForPreview(snippet).map((f, i) => <Formula key={i} formula={f} />)}
+        </div>
+      )}
       <div className="flex items-center justify-between border-b border-line bg-surface-2 px-2 py-0.5">
         <span className="font-mono text-[10.5px] text-faint">{lang || "code"}</span>
         <button
           type="button"
-          onClick={() => void copy(code).then(() => {
+          onClick={() => void copy(snippet).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           })}
@@ -52,13 +41,11 @@ export function CodeBlock({ code, lang, done }: { code: string; lang: string; do
         </button>
       </div>
       <pre className="overflow-x-auto px-2.5 py-2 font-mono text-[12px] leading-relaxed whitespace-pre-wrap
-        break-words text-fg"><code>{code}</code></pre>
-      {math && preview && (
-        <div className="border-t border-line px-2.5 py-2" aria-label="Formel-Vorschau">
-          {"html" in preview
-            ? <div className="overflow-x-auto text-fg" dangerouslySetInnerHTML={{ __html: preview.html }} />
-            : <p className="text-[11px] text-muted">Keine Vorschau möglich: {preview.error}</p>}
-        </div>
+        break-words text-fg"><code>{snippet}</code></pre>
+      {shortened && (
+        <p className="border-t border-line px-2.5 py-1 text-[10.5px] text-faint">
+          Präambel und \documentclass entfernt, damit der Ausschnitt in einen Eintrag passt.
+        </p>
       )}
     </div>
   );

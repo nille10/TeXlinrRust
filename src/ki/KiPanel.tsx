@@ -3,16 +3,29 @@ import { MessageSquarePlus, SendHorizontal, Sparkles, Square, X } from "lucide-r
 import type { AppError } from "../lib/ipc";
 import { useView } from "../state/view";
 import { CodeBlock } from "./CodeBlock";
-import { parseAnswer } from "./parse";
+import { Formula } from "./Formula";
+import { parseAnswer, splitDisplayMath } from "./parse";
 import { formatShortcut } from "../lib/platform";
 import { useKi, type KiMessage } from "./store";
+
+/** Fließtext; abgesetzte Formeln ($$ … $$, \[ … \]) erscheinen als Vorschau. */
+function TextWithMath({ text, done }: { text: string; done: boolean }) {
+  const parts = done ? splitDisplayMath(text) : [{ kind: "text" as const, text }];
+  return (
+    <div className="my-1 first:mt-0 last:mb-0">
+      {parts.map((p, i) => p.kind === "text"
+        ? <span key={i} className="whitespace-pre-wrap">{p.text}</span>
+        : <div key={i} className="my-1 rounded-md bg-surface px-2 py-1 ring-1 ring-line"><Formula formula={p.formula} /></div>)}
+    </div>
+  );
+}
 
 function Answer({ message }: { message: KiMessage }) {
   const segments = parseAnswer(message.text);
   return (
     <>
       {segments.map((seg, i) => seg.kind === "text"
-        ? <p key={i} className="my-1 whitespace-pre-wrap first:mt-0 last:mb-0">{seg.text}</p>
+        ? <TextWithMath key={i} text={seg.text} done={!message.pending} />
         : <CodeBlock key={i} code={seg.code} lang={seg.lang} done={seg.closed || !message.pending} />)}
       {message.pending && (
         <span className="inline-block animate-pulse text-muted" aria-label="Antwort wird geschrieben">▍</span>
