@@ -19,6 +19,7 @@
       <nav class="nav">
         <a href="./" aria-current="page">Start</a>
         <a href="download.html">Download</a>
+        <a href="vorlagen.html">Vorlagen</a>
         <a href="handbuch.html">Handbuch</a>
         <a href="#geschichte">Geschichte</a>
         <a href="#" data-donate>Spenden</a>
@@ -127,7 +128,7 @@
             <div class="timeline-text">
               <span class="step">3</span>
               <h3>TeXlinr heute</h3>
-              <p>Komplett neu gebaut mit Rust, Tauri und React: schneller, als echte App für Windows, macOS und Linux, mit SyncTeX, Import von <code>.tex</code> und <code>.bib</code> und vielem mehr. Alte Projekte lassen sich übernehmen; die Java-Version wird nicht mehr weiterentwickelt.</p>
+              <p>Komplett neu gebaut mit Rust, Tauri und React: schneller, als echte App für Windows, macOS und Linux, mit SyncTeX, Import von <code>.tex</code> und <code>.bib</code> und vielem mehr. Alte Projekte lassen sich übernehmen; die Java-Version wird nicht mehr weiterentwickelt. Diese Version wird KI-gestützt entwickelt: mit Claude als Assistent, jede Änderung geprüft und automatisch getestet.</p>
             </div>
             <img src="img/app-synctex.jpg" alt="TeXlinr heute mit Gliederung, Notiz und PDF-Vorschau" width="1400" height="695" loading="lazy">
           </li>
@@ -135,28 +136,7 @@
       </div>
     </section>
 
-    <section id="ki">
-      <div class="wrap">
-        <h2>KI-gestützt entwickelt</h2>
-        <p class="section-lead">Transparenz ist uns wichtig: Die aktuelle Version von TeXlinr wurde mit Unterstützung von KI entwickelt.</p>
-        <div class="grid">
-          <div class="card">
-            <h3>Wie wir arbeiten</h3>
-            <p>Code, Tests und Dokumentation entstehen im Dialog mit einem KI-Assistenten (Claude von Anthropic). Ideen, Anforderungen und Entscheidungen kommen vom Entwickler, der jede Änderung prüft.</p>
-          </div>
-          <div class="card">
-            <h3>Abgesichert durch Tests</h3>
-            <p>Jede Änderung läuft als Pull Request durch automatische Tests unter Windows, macOS und Linux: Unit-Tests, Vergleiche der LaTeX-Ausgabe Byte für Byte mit der Java-Version und End-to-End-Tests der echten App.</p>
-          </div>
-          <div class="card">
-            <h3>Alles nachvollziehbar</h3>
-            <p>Der gesamte Quellcode, jeder Pull Request und jede Entscheidung sind öffentlich auf <a href="https://github.com/nille10/TeXlinrRust">GitHub</a> einsehbar.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="soft">
+    <section>
       <div class="wrap cta">
         <h2>Bereit zum Schreiben?</h2>
         <p>TeXlinr gibt es für Windows, macOS und Linux. Sie brauchen zusätzlich eine TeX-Distribution wie MiKTeX, MacTeX oder TeX Live; das Handbuch zeigt, wie.</p>
@@ -170,7 +150,7 @@
 
   <footer class="site-footer">
     <div class="wrap">
-      <span>TeXlinr · MIT-Lizenz</span>
+      <span>TeXlinr · MIT-Lizenz · KI-gestützt entwickelt</span>
       <span class="links">
         <a href="https://github.com/nille10/TeXlinrRust">Quellcode</a>
         <a href="https://github.com/nille10/TeXlinrRust/issues">Fehler melden</a>
