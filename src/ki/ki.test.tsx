@@ -101,3 +101,59 @@ describe("KI-Assistent", () => {
     });
   });
 });
+
+describe("KI-Kontext", () => {
+  const snap = {
+    name: "A", dir: "/tmp/A", title: "Arbeit", dirty: false, canUndo: false, canRedo: false, columns: [],
+    root: {
+      id: 0, title: "Arbeit", content: "", values: [], titleWarning: false, children: [
+        { id: 1, title: "Theoreme und Beweise", content: "Satz 1: Jede Zahl \\cite{x}.", values: [], titleWarning: false, children: [] },
+        { id: 2, title: "Leer", content: "", values: [], titleWarning: false, children: [] },
+        { id: 3, title: "Lang", content: "x".repeat(13_000), values: [], titleWarning: false, children: [] },
+      ],
+    },
+  };
+
+  beforeEach(() => {
+    useFeatures.setState({ kiChat: true });
+    useView.setState({ area: "tree", settingsOpen: false, prompt: null });
+    useProject.getState().load(snap);
+    useKi.getState().setOpen(false);
+  });
+  afterEach(() => useFeatures.setState({ kiChat: false }));
+
+  it("zeigt den gewählten Eintrag als Kontext und lässt ihn abschalten", () => {
+    render(<AppShell />);
+    fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
+    expect(screen.queryByTestId("ki-context")).not.toBeInTheDocument();
+    act(() => useProject.setState({ selection: [1] }));
+    expect(screen.getByTestId("ki-context")).toHaveTextContent("Kontext: Theoreme und Beweise");
+    fireEvent.click(screen.getByRole("button", { name: "Kontext nicht mitschicken" }));
+    expect(screen.queryByTestId("ki-context")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Kontext „Theoreme und Beweise“ anfügen/ }));
+    expect(screen.getByTestId("ki-context")).toBeInTheDocument();
+  });
+
+  it("schickt den Kontext mit der Frage und zeigt ihn an der Nachricht", () => {
+    render(<AppShell />);
+    fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
+    act(() => useProject.setState({ selection: [1] }));
+    const input = screen.getByRole("textbox", { name: "Nachricht an den KI-Assistenten" });
+    fireEvent.change(input, { target: { value: "Bitte glätten" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(useKi.getState().messages[0].context).toEqual({ title: "Theoreme und Beweise", selection: false });
+  });
+
+  it("leere und zu lange Einträge gehen nicht mit", () => {
+    render(<AppShell />);
+    fireEvent.click(screen.getByRole("button", { name: "KI-Assistent" }));
+    act(() => useProject.setState({ selection: [2] }));
+    expect(screen.getByText(/ist leer, kein Kontext/)).toBeInTheDocument();
+    act(() => useProject.setState({ selection: [3] }));
+    expect(screen.getByText(/ist zu lang/)).toBeInTheDocument();
+    const input = screen.getByRole("textbox", { name: "Nachricht an den KI-Assistenten" });
+    fireEvent.change(input, { target: { value: "x" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(useKi.getState().messages[0].context).toBeUndefined();
+  });
+});

@@ -363,8 +363,49 @@ pub struct ChatMessage {
     pub content: String,
 }
 
-/// Baut die Nachrichtenliste: System-Prompt plus Verlauf (nur `user`/`assistant`).
-pub fn build_messages(history: Vec<ChatMessage>) -> KiResult<Vec<ChatMessage>> {
+/// Text aus dem gewählten Eintrag, den die Oberfläche sichtbar anzeigt und mitschickt.
+#[derive(Debug, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatContext {
+    pub title: String,
+    pub text: String,
+    /// `true`: nur die Markierung, sonst der ganze Eintrag.
+    pub selection: bool,
+}
+
+/// Obergrenze für den Kontext (Zeichen); die Oberfläche begrenzt schon vorher.
+const MAX_CONTEXT_CHARS: usize = 20_000;
+
+const CONTEXT_RULES: &str = "Der Nutzer hat Text aus seiner Arbeit als Kontext mitgeschickt. \
+Beziehe dich darauf, erfinde nichts dazu, und lass LaTeX-Befehle wie \\cite{}, \\ref{} und \\label{} \
+unverändert.";
+
+/// Hängt den Kontext sichtbar abgegrenzt vor die letzte Frage.
+fn with_context(question: &str, context: &ChatContext) -> KiResult<String> {
+    let text = context.text.trim();
+    if text.chars().count() > MAX_CONTEXT_CHARS {
+        return Err(KiError::new(
+            "too_long",
+            "Der Kontext ist zu lang. Bitte nur einen Teil des Eintrags markieren.",
+        ));
+    }
+    let what = if context.selection {
+        "Markierter Text aus dem Eintrag"
+    } else {
+        "Text des Eintrags"
+    };
+    let title = context.title.trim();
+    Ok(format!(
+        "{what} „{title}“:\n\"\"\"\n{text}\n\"\"\"\n\nFrage: {question}"
+    ))
+}
+
+/// Baut die Nachrichtenliste: System-Prompt plus Verlauf (nur `user`/`assistant`); ein
+/// Kontext wird an die letzte Frage gehängt.
+pub fn build_messages(
+    history: Vec<ChatMessage>,
+    context: Option<&ChatContext>,
+) -> KiResult<Vec<ChatMessage>> {
     if history.last().map(|m| m.role.as_str()) != Some("user") {
         return Err(KiError::new(
             "invalid",
@@ -384,11 +425,18 @@ pub fn build_messages(history: Vec<ChatMessage>) -> KiResult<Vec<ChatMessage>> {
             "Der Chat ist zu lang für eine Anfrage. Bitte „Neuer Chat“ wählen.",
         ));
     }
+    let system = match context {
+        Some(_) => format!("{SYSTEM_PROMPT}\n\n{CONTEXT_RULES}"),
+        None => SYSTEM_PROMPT.to_string(),
+    };
     let mut messages = vec![ChatMessage {
         role: "system".into(),
-        content: SYSTEM_PROMPT.into(),
+        content: system,
     }];
     messages.extend(history);
+    if let (Some(context), Some(last)) = (context, messages.last_mut()) {
+        last.content = with_context(&last.content, context)?;
+    }
     Ok(messages)
 }
 
@@ -399,11 +447,12 @@ pub async fn ki_chat(
     state: State<'_, AppState>,
     ki: State<'_, KiState>,
     messages: Vec<ChatMessage>,
+    context: Option<ChatContext>,
     on_delta: Channel<String>,
 ) -> KiResult<()> {
     let generation = ki.generation.fetch_add(1, Ordering::SeqCst) + 1;
     let config = load_config(&state.config_dir);
-    let messages = build_messages(messages)?;
+    let messages = build_messages(messages, context.as_ref())?;
     let token = require_token().await?;
     stream_chat(
         &config,
@@ -535,17 +584,23 @@ mod tests {
 
     #[test]
     fn nachrichten_mit_system_prompt() {
-        let msgs = build_messages(vec![ChatMessage {
-            role: "user".into(),
-            content: "Summe".into(),
-        }])
+        let msgs = build_messages(
+            vec![ChatMessage {
+                role: "user".into(),
+                content: "Summe".into(),
+            }],
+            None,
+        )
         .unwrap();
         assert_eq!(msgs[0].role, "system");
         assert_eq!(msgs.len(), 2);
-        let bad = build_messages(vec![ChatMessage {
-            role: "system".into(),
-            content: "x".into(),
-        }]);
+        let bad = build_messages(
+            vec![ChatMessage {
+                role: "system".into(),
+                content: "x".into(),
+            }],
+            None,
+        );
         assert!(bad.is_err());
     }
 
@@ -586,10 +641,13 @@ mod tests {
     }
 
     fn user(text: &str) -> Vec<ChatMessage> {
-        build_messages(vec![ChatMessage {
-            role: "user".into(),
-            content: text.into(),
-        }])
+        build_messages(
+            vec![ChatMessage {
+                role: "user".into(),
+                content: text.into(),
+            }],
+            None,
+        )
         .unwrap()
     }
 
@@ -669,6 +727,53 @@ mod tests {
         ))
         .unwrap_err();
         assert_eq!(err.code, "network");
+    }
+
+    #[test]
+    fn kontext_haengt_an_der_letzten_frage() {
+        let ctx = ChatContext {
+            title: "Theoreme".into(),
+            text: "Satz 1: \\cite{a}".into(),
+            selection: false,
+        };
+        let msgs = build_messages(
+            vec![
+                ChatMessage {
+                    role: "user".into(),
+                    content: "alt".into(),
+                },
+                ChatMessage {
+                    role: "assistant".into(),
+                    content: "a".into(),
+                },
+                ChatMessage {
+                    role: "user".into(),
+                    content: "Glätten bitte".into(),
+                },
+            ],
+            Some(&ctx),
+        )
+        .unwrap();
+        assert!(msgs[0].content.contains("Kontext"));
+        assert_eq!(msgs[1].content, "alt");
+        let last = &msgs[3].content;
+        assert!(last.starts_with("Text des Eintrags „Theoreme“"));
+        assert!(last.contains("Satz 1: \\cite{a}"));
+        assert!(last.ends_with("Frage: Glätten bitte"));
+
+        let long = ChatContext {
+            text: "x".repeat(MAX_CONTEXT_CHARS + 1),
+            ..ctx
+        };
+        let err = build_messages(
+            vec![ChatMessage {
+                role: "user".into(),
+                content: "q".into(),
+            }],
+            Some(&long),
+        )
+        .unwrap_err();
+        assert_eq!(err.code, "too_long");
     }
 
     #[test]

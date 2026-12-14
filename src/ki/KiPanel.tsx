@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { MessageSquarePlus, SendHorizontal, Sparkles, Square, X } from "lucide-react";
+import { MessageSquarePlus, Paperclip, SendHorizontal, Sparkles, Square, X } from "lucide-react";
+import { useKiContext, MAX_CONTEXT_CHARS, type KiContext } from "./context";
 import type { AppError } from "../lib/ipc";
 import { useView } from "../state/view";
 import { CodeBlock } from "./CodeBlock";
@@ -56,6 +57,11 @@ function Bubble({ message }: { message: KiMessage }) {
         <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-3 py-2 text-[13px] whitespace-pre-wrap
           text-white shadow-sm" data-role="user">
           {message.text}
+          {message.context && (
+            <span className="mt-1 flex items-center gap-1 text-[11px] text-white/75">
+              <Paperclip size={11} /> {message.context.selection ? "Markierung aus" : "Kontext:"} {message.context.title}
+            </span>
+          )}
         </div>
       </div>
     );
@@ -75,9 +81,55 @@ function Bubble({ message }: { message: KiMessage }) {
   );
 }
 
+/** Sichtbare Anzeige, welcher Text mit der nächsten Frage geht. */
+function ContextBar({ context, off, setOff }: { context: KiContext; off: boolean; setOff: (off: boolean) => void }) {
+  if (context.kind === "none") return null;
+  const chip = "flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px]";
+  if (off) {
+    return (
+      <button type="button" onClick={() => setOff(false)}
+        className={`${chip} mb-2 text-muted hover:bg-hover hover:text-fg`}>
+        <Paperclip size={12} /> Kontext „{context.title}“ anfügen
+      </button>
+    );
+  }
+  if (context.kind === "empty") {
+    return <p className={`${chip} mb-2 text-faint`}><Paperclip size={12} /> „{context.title}“ ist leer, kein Kontext</p>;
+  }
+  if (context.kind === "tooLong") {
+    return (
+      <p role="status" className={`${chip} mb-2 bg-danger/10 text-fg`}>
+        <Paperclip size={12} className="shrink-0" />
+        <span>
+          „{context.title}“ ist zu lang ({context.length.toLocaleString("de-DE")} Zeichen, höchstens{" "}
+          {MAX_CONTEXT_CHARS.toLocaleString("de-DE")}). Markiere den Teil, um den es geht.
+        </span>
+      </p>
+    );
+  }
+  return (
+    <div className={`${chip} mb-2 bg-accent-light/60 text-fg ring-1 ring-accent/20`} data-testid="ki-context">
+      <Paperclip size={12} className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1 truncate">
+        {context.kind === "selection"
+          ? <>Markierung: {context.title}</>
+          : <>Kontext: {context.title}</>}
+      </span>
+      {context.kind === "selection" && (
+        <span className="shrink-0 text-[10.5px] text-muted">{context.text.length.toLocaleString("de-DE")} Zeichen</span>
+      )}
+      <button type="button" onClick={() => setOff(true)} aria-label="Kontext nicht mitschicken"
+        title="Kontext nicht mitschicken" className="rounded p-0.5 text-muted hover:bg-hover hover:text-fg">
+        <X size={12} />
+      </button>
+    </div>
+  );
+}
+
 /** Chat-Panel als rechte Seitenleiste neben der PDF-Vorschau. */
 export function KiPanel() {
-  const { messages, busy, send, newChat, setOpen, stop } = useKi();
+  const { messages, busy, send, newChat, setOpen, stop, contextOff, setContextOff } = useKi();
+  const context = useKiContext();
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -93,7 +145,10 @@ export function KiPanel() {
 
   const submit = () => {
     if (!draft.trim() || busy) return;
-    send(draft);
+    const attach = !contextOff && (context.kind === "entry" || context.kind === "selection")
+      ? { title: context.title, text: context.text, selection: context.kind === "selection" }
+      : null;
+    send(draft, attach);
     setDraft("");
   };
 
@@ -133,13 +188,15 @@ export function KiPanel() {
       </div>
 
       <div className="shrink-0 border-t border-line p-3">
+        <ContextBar context={context} off={contextOff} setOff={setContextOff} />
         <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface-2 p-1.5
           focus-within:border-accent">
           <textarea
             ref={input}
             data-ki-input
             aria-label="Nachricht an den KI-Assistenten"
-            placeholder="Frage stellen…"
+            placeholder={!contextOff && (context.kind === "entry" || context.kind === "selection")
+              ? "Frage zum Text stellen…" : "Frage stellen…"}
             rows={1}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

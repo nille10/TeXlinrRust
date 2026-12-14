@@ -71,6 +71,26 @@ export function cursorLine(node: NodeId): number | null {
   return state.doc.lineAt(state.selection.main.head).number - 1;
 }
 
+/** Markierter Text im Eintrag `node` (leer, wenn nichts markiert oder der Eintrag nicht geladen ist). */
+export function selectedText(node: NodeId): string {
+  if (!current || loaded !== node) return "";
+  const { state } = current;
+  return state.selection.ranges.map((r) => state.sliceDoc(r.from, r.to)).filter(Boolean).join("\n");
+}
+
+const selectionListeners = new Set<() => void>();
+
+/** Meldet Änderungen der Markierung im Editor (z. B. für die Kontext-Anzeige des KI-Assistenten). */
+export function onEditorSelection(listener: () => void): () => void {
+  selectionListeners.add(listener);
+  return () => selectionListeners.delete(listener);
+}
+
+/** Erweiterung für den Editor: gibt Markierungsänderungen an die Zuhörer weiter. */
+export const selectionWatcher = EditorView.updateListener.of((u) => {
+  if (u.selectionSet || u.docChanged) selectionListeners.forEach((l) => l());
+});
+
 /** Liegt der Fokus gerade im Editor? */
 export function editorFocused(): boolean {
   return !!current?.hasFocus;

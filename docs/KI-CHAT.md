@@ -38,3 +38,10 @@ Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1
     Verbindung, Rate-Limit, Modell nicht gefunden). Chat-Inhalte werden nicht geloggt.
   - Antworten mit Codeblöcken, Kopieren-Knopf und Formel-Vorschau (KaTeX, wird erst bei Bedarf geladen).
   - Abbrechen-Knopf während der Antwort; „Neuer Chat“ und Schließen brechen ebenfalls ab.
+- Phase 3 (Kontext-Chat):
+  - Ist in der Gliederung ein Eintrag gewählt, zeigt das Panel über dem Eingabefeld
+    „📎 Kontext: Titel“; mit ✕ geht die nächste Frage ohne Kontext, „anfügen“ holt ihn zurück.
+  - Ist im Editor Text markiert, geht nur die Markierung mit („Markierung: Titel · N Zeichen“).
+  - Leere Einträge gehen nicht mit; ab 12 000 Zeichen erscheint ein Hinweis, nur einen Teil zu markieren.
+  - Der Kontext hängt in Rust sichtbar abgegrenzt an der letzten Frage; die Frage im Chat zeigt,
+    was mitging. Nichts davon wird gespeichert.

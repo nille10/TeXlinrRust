@@ -72,6 +72,13 @@ export interface KiChatMessage {
   content: string;
 }
 
+/** Sichtbar angezeigter Kontext, der mit der Frage geht. */
+export interface KiChatContext {
+  title: string;
+  text: string;
+  selection: boolean;
+}
+
 export interface AppInfo {
   name: string;
   version: string;
@@ -369,10 +376,10 @@ export const ipc = {
   kiTokenDelete: () => call<KiTokenStatus>("ki_token_delete"),
   kiModels: () => call<string[]>("ki_models"),
   /** Streamt die Antwort über `onDelta`; das Promise endet, wenn sie vollständig ist. */
-  kiChat: (messages: KiChatMessage[], onDelta: (text: string) => void) => {
+  kiChat: (messages: KiChatMessage[], context: KiChatContext | null, onDelta: (text: string) => void) => {
     const channel = new Channel<string>();
     channel.onmessage = onDelta;
-    return call<void>("ki_chat", { messages, onDelta: channel });
+    return call<void>("ki_chat", { messages, context, onDelta: channel });
   },
   kiCancel: () => call<void>("ki_cancel"),
   openManual: () => call<void>("open_manual"),

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { inTauri, ipc, toAppError, type AppError, type KiChatMessage, type KiConfig } from "../lib/ipc";
+import { inTauri, ipc, toAppError, type AppError, type KiChatContext, type KiChatMessage, type KiConfig } from "../lib/ipc";
 
 /**
  * Zustand des KI-Assistenten. Der Chat liegt nur im Arbeitsspeicher: kein localStorage, keine
@@ -12,6 +12,8 @@ export interface KiMessage {
   text: string;
   pending?: boolean;
   error?: AppError;
+  /** Mitgeschickter Kontext (nur Titel und Art, zur Anzeige an der Frage). */
+  context?: { title: string; selection: boolean };
 }
 
 /** Standard-Adresse der SAIA Academic Cloud (OpenAI-kompatibel, siehe docs.ai.gwdg.de). */
@@ -28,11 +30,14 @@ interface KiStore {
   config: KiConfig;
   tokenMasked: string | null;
   models: string[];
+  /** Kontext für diesen Chat abgeschaltet (✕). */
+  contextOff: boolean;
+  setContextOff: (off: boolean) => void;
   setOpen: (open: boolean) => void;
   toggle: () => void;
   newChat: () => void;
   stop: () => void;
-  send: (text: string) => void;
+  send: (text: string, context?: KiChatContext | null) => void;
   loadConnection: () => Promise<void>;
   saveConfig: (config: KiConfig) => Promise<void>;
   saveToken: (token: string) => Promise<void>;
@@ -72,11 +77,13 @@ export const useKi = create<KiStore>((set, get) => {
     config: { baseUrl: DEFAULT_BASE_URL, model: DEFAULT_MODEL },
     tokenMasked: null,
     models: [],
+    contextOff: false,
+    setContextOff: (contextOff) => set({ contextOff }),
 
     setOpen: (open) => {
       if (!open) {
         cancel();
-        set({ open: false, messages: [] });
+        set({ open: false, messages: [], contextOff: false });
       } else {
         set({ open: true });
         void get().loadConnection();
@@ -85,11 +92,11 @@ export const useKi = create<KiStore>((set, get) => {
     toggle: () => get().setOpen(!get().open),
     newChat: () => {
       cancel();
-      set({ messages: [] });
+      set({ messages: [], contextOff: false });
     },
     stop: cancel,
 
-    send: (raw) => {
+    send: (raw, context = null) => {
       const text = raw.trim();
       if (!text || get().busy) return;
       const history: KiChatMessage[] = [
@@ -104,7 +111,12 @@ export const useKi = create<KiStore>((set, get) => {
         busy: true,
         messages: [
           ...s.messages,
-          { id: nextId++, role: "user", text },
+          {
+            id: nextId++,
+            role: "user",
+            text,
+            context: context ? { title: context.title, selection: context.selection } : undefined,
+          },
           { id: nextId++, role: "assistant", text: "", pending: true },
         ],
       }));
@@ -119,7 +131,7 @@ export const useKi = create<KiStore>((set, get) => {
         return;
       }
 
-      ipc.kiChat(history, (delta) => {
+      ipc.kiChat(history, context, (delta) => {
         if (request === current) patchMessage(answerId, (m) => ({ text: m.text + delta }));
       })
         .then(() => {

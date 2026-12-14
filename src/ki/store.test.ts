@@ -18,13 +18,13 @@ describe("KI-Store mit Tauri", () => {
 
   it("streamt die Antwort in die Nachricht und schickt den Verlauf mit", async () => {
     let finish!: () => void;
-    kiChat.mockImplementation((_msgs: unknown, onDelta: (t: string) => void) => {
+    kiChat.mockImplementation((_msgs: unknown, _ctx: unknown, onDelta: (t: string) => void) => {
       onDelta("```latex\n");
       onDelta("\\sum");
       return new Promise<void>((r) => (finish = r));
     });
     useKi.getState().send("Summe bitte");
-    expect(kiChat).toHaveBeenCalledWith([{ role: "user", content: "Summe bitte" }], expect.any(Function));
+    expect(kiChat).toHaveBeenCalledWith([{ role: "user", content: "Summe bitte" }], null, expect.any(Function));
     let [, answer] = useKi.getState().messages;
     expect(answer.text).toBe("```latex\n\\sum");
     expect(answer.pending).toBe(true);
@@ -42,6 +42,14 @@ describe("KI-Store mit Tauri", () => {
     ]);
   });
 
+  it("schickt Kontext mit und zeigt ihn an der Frage", () => {
+    kiChat.mockResolvedValue(undefined);
+    const ctx = { title: "Theoreme", text: "Satz 1", selection: false };
+    useKi.getState().send("Glätten", ctx);
+    expect(kiChat).toHaveBeenCalledWith([{ role: "user", content: "Glätten" }], ctx, expect.any(Function));
+    expect(useKi.getState().messages[0].context).toEqual({ title: "Theoreme", selection: false });
+  });
+
   it("zeigt Fehler an der Antwort", async () => {
     kiChat.mockRejectedValue({ code: "no_token", message: "Kein Token" });
     useKi.getState().send("x");
@@ -51,7 +59,7 @@ describe("KI-Store mit Tauri", () => {
 
   it("Abbrechen behält den bisherigen Text und verwirft spätere Stücke", () => {
     let push!: (t: string) => void;
-    kiChat.mockImplementation((_m: unknown, onDelta: (t: string) => void) => {
+    kiChat.mockImplementation((_m: unknown, _ctx: unknown, onDelta: (t: string) => void) => {
       push = onDelta;
       return new Promise<void>(() => undefined);
     });
