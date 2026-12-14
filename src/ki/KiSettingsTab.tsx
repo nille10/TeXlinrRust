@@ -1,11 +1,80 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "../components/Button";
+import { toAppError } from "../lib/ipc";
 import { DEFAULT_BASE_URL, MODEL_SUGGESTIONS, useKi } from "./store";
 
-/** Einstellungen → KI-Verbindung. Phase 1: nur Oberfläche, gespeichert wird noch nichts. */
+const INPUT = `h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-2 px-3 font-mono text-[12.5px]
+  outline-none focus:border-accent`;
+
+function Note({ error, children }: { error?: boolean; children: ReactNode }) {
+  return <p className={`text-[11.5px] ${error ? "text-danger" : "text-muted"}`}>{children}</p>;
+}
+
+/** Einstellungen → KI-Verbindung: Token (nur im Schlüsselspeicher), API-Adresse und Modell. */
 export function KiSettingsTab() {
-  const { model, setModel, baseUrl, setBaseUrl } = useKi();
+  const { config, tokenMasked, models, loadConnection, saveConfig, saveToken, deleteToken, loadModels } = useKi();
   const [token, setToken] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [baseUrl, setBaseUrl] = useState(config.baseUrl);
+  const [model, setModel] = useState(config.model);
+  const [tokenMsg, setTokenMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [configMsg, setConfigMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [modelsMsg, setModelsMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+
+  useEffect(() => {
+    void loadConnection();
+  }, [loadConnection]);
+  useEffect(() => {
+    setBaseUrl(config.baseUrl);
+    setModel(config.model);
+  }, [config]);
+
+  const storeConfig = async (next: { baseUrl: string; model: string }) => {
+    if (next.baseUrl === config.baseUrl && next.model === config.model) return;
+    try {
+      await saveConfig(next);
+      setConfigMsg({ text: "Gespeichert." });
+    } catch (e) {
+      setConfigMsg({ text: toAppError(e).message, error: true });
+    }
+  };
+
+  const storeToken = async () => {
+    try {
+      await saveToken(token);
+      setToken("");
+      setEditing(false);
+      setTokenMsg({ text: "Im Schlüsselspeicher gespeichert." });
+    } catch (e) {
+      setTokenMsg({ text: toAppError(e).message, error: true });
+    }
+  };
+
+  const removeToken = async () => {
+    try {
+      await deleteToken();
+      setTokenMsg({ text: "Token entfernt." });
+    } catch (e) {
+      setTokenMsg({ text: toAppError(e).message, error: true });
+    }
+  };
+
+  const fetchModels = async () => {
+    setLoadingModels(true);
+    try {
+      await loadModels();
+      setModelsMsg({ text: `${useKi.getState().models.length} Modelle verfügbar.` });
+    } catch (e) {
+      setModelsMsg({ text: toAppError(e).message, error: true });
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  const showInput = !tokenMasked || editing;
+  const modelOptions = models.length ? models : MODEL_SUGGESTIONS;
 
   return (
     <div className="flex flex-col gap-4">
@@ -19,23 +88,42 @@ export function KiSettingsTab() {
 
       <section className="flex flex-col gap-2">
         <label htmlFor="ki-token" className="text-[12.5px] font-medium">API-Token</label>
-        <input
-          id="ki-token"
-          type="password"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Token einfügen"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          className="h-9 rounded-lg border border-line-strong bg-surface-2 px-3 font-mono text-[12.5px] outline-none
-            focus:border-accent"
-        />
-        <Button className="h-8 justify-center" disabled title="Kommt in Phase 2">Token speichern</Button>
-        <p className="text-[11.5px] text-muted">
-          Der Token wird nur im Schlüsselspeicher des Betriebssystems abgelegt (Windows:
-          Anmeldeinformationsverwaltung), nie in einer Datei, und danach nur maskiert angezeigt.
-          Speichern folgt in Phase 2.
-        </p>
+        {showInput ? (
+          <>
+            <input
+              id="ki-token"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Token einfügen"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && token.trim() && void storeToken()}
+              className={INPUT.replace("flex-1", "")}
+            />
+            <div className="flex gap-2">
+              <Button variant="primary" className="h-8 flex-1 justify-center" disabled={!token.trim()}
+                onClick={() => void storeToken()}>
+                Token speichern
+              </Button>
+              {editing && <Button className="h-8" onClick={() => { setEditing(false); setToken(""); }}>Abbrechen</Button>}
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-2">
+            <span id="ki-token" className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-line-strong
+              bg-surface-2 px-3 font-mono text-[12.5px]" aria-label="Hinterlegter Token">
+              <KeyRound size={13} className="text-muted" /> {tokenMasked}
+            </span>
+            <Button className="h-9" onClick={() => setEditing(true)}>Ändern</Button>
+            <Button className="h-9" icon={<Trash2 size={13} />} onClick={() => void removeToken()}>Entfernen</Button>
+          </div>
+        )}
+        {tokenMsg && <Note error={tokenMsg.error}>{tokenMsg.text}</Note>}
+        <Note>
+          Der Token liegt nur im Schlüsselspeicher des Betriebssystems (Windows: Anmeldeinformationsverwaltung),
+          nie in einer Datei, und wird danach nur maskiert angezeigt.
+        </Note>
       </section>
 
       <section className="flex flex-col gap-2">
@@ -47,40 +135,48 @@ export function KiSettingsTab() {
             spellCheck={false}
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
-            className="h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-2 px-3 font-mono text-[12.5px]
-              outline-none focus:border-accent"
+            onBlur={() => void storeConfig({ baseUrl, model })}
+            className={INPUT}
           />
-          <Button className="h-9" disabled={baseUrl === DEFAULT_BASE_URL} onClick={() => setBaseUrl(DEFAULT_BASE_URL)}
-            title={DEFAULT_BASE_URL}>
+          <Button className="h-9" disabled={baseUrl === DEFAULT_BASE_URL} title={DEFAULT_BASE_URL}
+            onClick={() => {
+              setBaseUrl(DEFAULT_BASE_URL);
+              void storeConfig({ baseUrl: DEFAULT_BASE_URL, model });
+            }}>
             Standard
           </Button>
         </div>
-        <p className="text-[11.5px] text-muted">Standard ist die SAIA Academic Cloud.</p>
+        <Note>Standard ist die SAIA Academic Cloud.</Note>
       </section>
 
       <section className="flex flex-col gap-2">
         <label htmlFor="ki-model" className="text-[12.5px] font-medium">Modell</label>
-        <input
-          id="ki-model"
-          list="ki-models"
-          spellCheck={false}
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          className="h-9 rounded-lg border border-line-strong bg-surface-2 px-3 font-mono text-[12.5px] outline-none
-            focus:border-accent"
-        />
+        <div className="flex gap-2">
+          <input
+            id="ki-model"
+            list="ki-models"
+            spellCheck={false}
+            value={model}
+            onChange={(e) => setModel(e.target.value)}
+            onBlur={() => void storeConfig({ baseUrl, model })}
+            className={INPUT}
+          />
+          <Button className="h-9" icon={<RefreshCw size={13} className={loadingModels ? "animate-spin" : ""} />}
+            disabled={!tokenMasked || loadingModels} onClick={() => void fetchModels()}
+            title={tokenMasked ? "Modelle beim Dienst abfragen" : "Zuerst einen Token speichern"}>
+            Modelle laden
+          </Button>
+        </div>
         <datalist id="ki-models">
-          {MODEL_SUGGESTIONS.map((m) => <option key={m} value={m} />)}
+          {modelOptions.map((m) => <option key={m} value={m} />)}
         </datalist>
-        <p className="text-[11.5px] text-muted">
-          Die Liste der verfügbaren Modelle wird ab Phase 2 direkt bei der Adresse abgefragt.
-        </p>
+        {modelsMsg && <Note error={modelsMsg.error}>{modelsMsg.text}</Note>}
+        {configMsg && <Note error={configMsg.error}>{configMsg.text}</Note>}
       </section>
 
       <p className="rounded-lg bg-surface-2 px-3 py-2 text-[11.5px] text-muted ring-1 ring-line">
-        Datenschutz: Eingaben und mitgeschickter Text gehen an den Dienst unter der API-Adresse (Standard: Academic
-        Cloud der GWDG). Kontext wird nur
-        gesendet, wenn er sichtbar angezeigt wird. Der Chat wird nicht gespeichert.
+        Datenschutz: Eingaben gehen an den Dienst unter der API-Adresse (Standard: Academic Cloud der GWDG).
+        Der Chat wird nicht gespeichert und nicht protokolliert.
       </p>
     </div>
   );

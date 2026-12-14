@@ -29,3 +29,12 @@ Nur Oberfläche im Browser (ohne Tauri): `npm run dev`, dann `http://localhost:1
   Platzhalter-Antworten, Einstellungen → KI-Verbindung (Token-Feld maskiert, Modell).
 - Einstellungen: API-Adresse einstellbar (Standard `https://chat-ai.academiccloud.de/v1`,
   OpenAI-kompatibel laut docs.ai.gwdg.de), Modell frei wählbar mit Vorschlägen.
+- Phase 2 (Formel-Chat):
+  - Token im Schlüsselspeicher (Crate `keyring`, Windows: Anmeldeinformationsverwaltung, Eintrag
+    `ki-api-token` / Dienst `TeXlinr`). Die Oberfläche sieht nur `••••abcd`.
+  - Adresse und Modell in `ki.json` im App-Konfigurationsordner (ohne Token).
+  - `src-tauri/src/ki/`: Anfragen an `{Adresse}/chat/completions` mit Streaming, Modellliste von
+    `{Adresse}/models`, System-Prompt, verständliche Fehler (kein Token, Token abgelehnt, keine
+    Verbindung, Rate-Limit, Modell nicht gefunden). Chat-Inhalte werden nicht geloggt.
+  - Antworten mit Codeblöcken, Kopieren-Knopf und Formel-Vorschau (KaTeX, wird erst bei Bedarf geladen).
+  - Abbrechen-Knopf während der Antwort; „Neuer Chat“ und Schließen brechen ebenfalls ab.

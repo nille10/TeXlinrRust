@@ -1,7 +1,7 @@
 /**
  * Typisierte Aufrufe der Rust-Kommandos. Nur diese Datei kennt die Kommandonamen.
  */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 /** Fehler, wie ihn Rust serialisiert (`AppError`). */
@@ -53,6 +53,23 @@ export const DEFAULT_SETTINGS: AppSettings = {
 /** Eingeschaltete Cargo-Features (`app_features`). */
 export interface Features {
   kiChat: boolean;
+}
+
+// ── KI-Assistent (nur mit Feature `ki-chat`) ───────────────────────────────
+
+export interface KiConfig {
+  baseUrl: string;
+  model: string;
+}
+
+export interface KiTokenStatus {
+  /** `••••abcd` oder `null`, wenn kein Token hinterlegt ist. Den Token selbst sieht die Oberfläche nie. */
+  masked: string | null;
+}
+
+export interface KiChatMessage {
+  role: "user" | "assistant";
+  content: string;
 }
 
 export interface AppInfo {
@@ -345,6 +362,19 @@ type Sel = { selection: NodeId[] };
 export const ipc = {
   appInfo: () => call<AppInfo>("app_info"),
   appFeatures: () => call<Features>("app_features"),
+  kiConfigGet: () => call<KiConfig>("ki_config_get"),
+  kiConfigSet: (config: KiConfig) => call<KiConfig>("ki_config_set", { config }),
+  kiTokenStatus: () => call<KiTokenStatus>("ki_token_status"),
+  kiTokenSet: (token: string) => call<KiTokenStatus>("ki_token_set", { token }),
+  kiTokenDelete: () => call<KiTokenStatus>("ki_token_delete"),
+  kiModels: () => call<string[]>("ki_models"),
+  /** Streamt die Antwort über `onDelta`; das Promise endet, wenn sie vollständig ist. */
+  kiChat: (messages: KiChatMessage[], onDelta: (text: string) => void) => {
+    const channel = new Channel<string>();
+    channel.onmessage = onDelta;
+    return call<void>("ki_chat", { messages, onDelta: channel });
+  },
+  kiCancel: () => call<void>("ki_cancel"),
   openManual: () => call<void>("open_manual"),
   log: (level: "error" | "warn" | "info", message: string) =>
     call<void>("log_message", { level, message }),

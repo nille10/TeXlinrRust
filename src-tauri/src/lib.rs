@@ -3,6 +3,8 @@
 mod commands;
 mod dialogs;
 mod error;
+#[cfg(feature = "ki-chat")]
+mod ki;
 mod logging;
 mod menu;
 mod session;
@@ -35,6 +37,8 @@ pub fn run() {
             let loaded = settings::load(&config_dir);
             commands::settings::apply_window_settings(app.handle(), &loaded);
             app.manage(AppState::new(config_dir, log_dir, loaded));
+            #[cfg(feature = "ki-chat")]
+            app.manage(ki::KiState::default());
 
             let menu = menu::build(app.handle())?;
             app.set_menu(menu)?;
@@ -65,6 +69,22 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
             commands::app::app_features,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_config_get,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_config_set,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_token_status,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_token_set,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_token_delete,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_models,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_chat,
+            #[cfg(feature = "ki-chat")]
+            ki::ki_cancel,
             commands::app::open_manual,
             commands::app::log_message,
             commands::app::ui_schema,

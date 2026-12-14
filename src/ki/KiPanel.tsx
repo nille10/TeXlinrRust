@@ -1,7 +1,40 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { MessageSquarePlus, SendHorizontal, Sparkles, X } from "lucide-react";
+import { MessageSquarePlus, SendHorizontal, Sparkles, Square, X } from "lucide-react";
+import type { AppError } from "../lib/ipc";
+import { useView } from "../state/view";
+import { CodeBlock } from "./CodeBlock";
+import { parseAnswer } from "./parse";
 import { formatShortcut } from "../lib/platform";
 import { useKi, type KiMessage } from "./store";
+
+function Answer({ message }: { message: KiMessage }) {
+  const segments = parseAnswer(message.text);
+  return (
+    <>
+      {segments.map((seg, i) => seg.kind === "text"
+        ? <p key={i} className="my-1 whitespace-pre-wrap first:mt-0 last:mb-0">{seg.text}</p>
+        : <CodeBlock key={i} code={seg.code} lang={seg.lang} done={seg.closed || !message.pending} />)}
+      {message.pending && (
+        <span className="inline-block animate-pulse text-muted" aria-label="Antwort wird geschrieben">▍</span>
+      )}
+    </>
+  );
+}
+
+function ErrorNote({ error }: { error: AppError }) {
+  const needsSettings = ["no_token", "invalid_token", "not_found", "invalid_config", "keyring"].includes(error.code);
+  return (
+    <div role="alert" className="rounded-lg border border-danger/40 bg-danger/5 px-2.5 py-2 text-[12.5px]">
+      <p className="text-fg">{error.message}</p>
+      {needsSettings && (
+        <button type="button" onClick={() => useView.getState().setSettingsOpen(true, "ki")}
+          className="mt-1 text-[12px] font-medium text-accent hover:underline">
+          Einstellungen öffnen
+        </button>
+      )}
+    </div>
+  );
+}
 
 function Bubble({ message }: { message: KiMessage }) {
   if (message.role === "user") {
@@ -20,10 +53,10 @@ function Bubble({ message }: { message: KiMessage }) {
         text-accent">
         <Sparkles size={13} />
       </span>
-      <div className="max-w-[85%] rounded-2xl rounded-tl-md border border-line bg-surface-2 px-3 py-2 text-[13px]
-        whitespace-pre-wrap text-fg">
-        {message.pending ? <span className="animate-pulse text-muted" aria-label="Antwort wird geschrieben">…</span>
-          : message.text}
+      <div className="min-w-0 max-w-[88%] flex-1 rounded-2xl rounded-tl-md border border-line bg-surface-2 px-3 py-2
+        text-[13px] text-fg">
+        {(message.text || message.pending) && <Answer message={message} />}
+        {message.error && <ErrorNote error={message.error} />}
       </div>
     </div>
   );
@@ -31,7 +64,7 @@ function Bubble({ message }: { message: KiMessage }) {
 
 /** Chat-Panel als rechte Seitenleiste neben der PDF-Vorschau. */
 export function KiPanel() {
-  const { messages, busy, send, newChat, setOpen } = useKi();
+  const { messages, busy, send, newChat, setOpen, stop } = useKi();
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -91,6 +124,7 @@ export function KiPanel() {
           focus-within:border-accent">
           <textarea
             ref={input}
+            data-ki-input
             aria-label="Nachricht an den KI-Assistenten"
             placeholder="Frage stellen…"
             rows={1}
@@ -98,18 +132,25 @@ export function KiPanel() {
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
             className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent px-1.5 py-1 text-[13px] outline-none
-              focus-visible:outline-none
               [field-sizing:content] placeholder:text-faint"
           />
-          <button type="button" onClick={submit} disabled={!draft.trim() || busy} aria-label="Senden"
-            title="Senden (Enter)"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-white
-              transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-35">
-            <SendHorizontal size={14} />
-          </button>
+          {busy ? (
+            <button type="button" onClick={stop} aria-label="Antwort abbrechen" title="Antwort abbrechen"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-fg text-surface
+                transition-opacity hover:opacity-80">
+              <Square size={11} fill="currentColor" />
+            </button>
+          ) : (
+            <button type="button" onClick={submit} disabled={!draft.trim()} aria-label="Senden"
+              title="Senden (Enter)"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-white
+                transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-35">
+              <SendHorizontal size={14} />
+            </button>
+          )}
         </div>
         <p className="mt-1.5 text-[11px] leading-snug text-faint">
-          Enter sendet, Umschalt+Enter neue Zeile. Der Chat wird nicht gespeichert.
+          Enter sendet, Umschalt+Enter neue Zeile. Eingaben gehen an den KI-Dienst; der Chat wird nicht gespeichert.
         </p>
       </div>
     </aside>
