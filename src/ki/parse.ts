@@ -54,7 +54,20 @@ export function cleanSnippet(code: string): string {
   const body = /\\begin\{document\}([\s\S]*?)(\\end\{document\}|$)/.exec(c);
   if (body) c = body[1];
   c = c.replace(PREAMBLE_LINE, "");
-  return c.replace(/\n{3,}/g, "\n\n").trim();
+  return closeEnvironments(c.replace(/\n{3,}/g, "\n\n").trim());
+}
+
+/** Ergänzt fehlende \end{…} für Umgebungen, die die KI geöffnet, aber nicht geschlossen hat. */
+export function closeEnvironments(code: string): string {
+  const open: string[] = [];
+  for (const m of code.matchAll(/\\(begin|end)\{([^}]+)\}/g)) {
+    if (m[1] === "begin") open.push(m[2]);
+    else {
+      const i = open.lastIndexOf(m[2]);
+      if (i !== -1) open.splice(i, 1);
+    }
+  }
+  return open.reverse().reduce((c, env) => `${c}\n\\end{${env}}`, code);
 }
 
 const MATH = /\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\begin\{(equation|align|gather|multline)(\*?)\}([\s\S]+?)\\end\{\3\4\}|\\\(([\s\S]+?)\\\)|\$([^$\n]+?)\$/g;
@@ -70,7 +83,10 @@ export function formulasForPreview(code: string): string[] {
       found.push(m[3] === "equation" ? m[5].trim() : `\\begin{${m[3]}*}${m[5]}\\end{${m[3]}*}`);
     } else if (m[6] ?? m[7]) found.push((m[6] ?? m[7]).trim());
   }
-  return (found.length ? found : [clean]).map((f) => f.replace(/\\(label|nonumber|notag)(\{[^}]*\})?/g, "").trim());
+  // Ohne Mathe-Umgebung nur dann als Formel zeigen, wenn es nach einer Formel aussieht
+  // (kein Code-Listing oder andere Umgebung, höchstens wenige Zeilen).
+  const bare = !/\\begin\{/.test(clean) && clean.split("\n").length <= 4 ? [clean] : [];
+  return (found.length ? found : bare).map((f) => f.replace(/\\(label|nonumber|notag)(\{[^}]*\})?/g, "").trim());
 }
 
 /** Teilt Fließtext in Text und abgesetzte Formeln ($$ … $$, \[ … \]) für die Vorschau. */

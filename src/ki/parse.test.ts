@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanSnippet, formulasForPreview, isMath, parseAnswer, splitDisplayMath, stripThinking } from "./parse";
+import { cleanSnippet, closeEnvironments, formulasForPreview, isMath, parseAnswer, splitDisplayMath, stripThinking } from "./parse";
 
 describe("parseAnswer", () => {
   it("trennt Text und Codeblöcke", () => {
@@ -37,6 +37,14 @@ describe("Formel-Vorschau", () => {
     expect(formulasForPreview("\\begin{equation}\\label{e} z \\end{equation}")).toEqual(["z"]);
     expect(formulasForPreview("\\begin{align}a&=b\\end{align}")).toEqual(["\\begin{align*}a&=b\\end{align*}"]);
     expect(formulasForPreview("\\sum x")).toEqual(["\\sum x"]);
+  });
+
+  it("ergänzt fehlendes \\end und zeigt bei Code-Listings keine Vorschau", () => {
+    const listing = "\\begin{lstlisting}[language=Python]\ndef f(n):\n    return n";
+    expect(closeEnvironments(listing)).toBe(`${listing}\n\\end{lstlisting}`);
+    expect(cleanSnippet(listing)).toBe(`${listing}\n\\end{lstlisting}`);
+    expect(closeEnvironments("\\begin{a}\\begin{b}x\\end{b}")).toBe("\\begin{a}\\begin{b}x\\end{b}\n\\end{a}");
+    expect(formulasForPreview(listing)).toEqual([]);
   });
 
   it("erkennt abgesetzte Formeln im Fließtext", () => {

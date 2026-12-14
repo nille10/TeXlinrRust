@@ -37,6 +37,7 @@ Kapitels ein; Präambel und Dokumentrahmen erzeugt TeXlinr selbst.\n\
 \\[ … \\] (mehrzeilig in \\begin{align*} … \\end{align*}).\n\
 - Schreibe NIE \\documentclass, \\usepackage, \\begin{document} oder \\end{document}. Nur den \
 Ausschnitt.\n\
+- Jede geöffnete Umgebung schließt du wieder (\\begin{lstlisting} … \\end{lstlisting}).\n\
 - Außerhalb der Codeblöcke keine Formeln in $$ … $$; kurze Symbole im Satz als $x$.\n\
 - Ist eine Eingabe unklar, triff eine sinnvolle Annahme und nenne sie in einem Satz, oder frag nach.\n\
 - Erfinde keine Quellen, Zitate oder Fakten.\n\

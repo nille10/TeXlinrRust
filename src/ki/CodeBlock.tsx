@@ -18,12 +18,13 @@ export function CodeBlock({ code, lang, done }: { code: string; lang: string; do
   const math = isMath(lang);
   const snippet = math && done ? cleanSnippet(code) : code;
   const shortened = snippet !== code.trim();
+  const formulas = math && done && snippet ? formulasForPreview(snippet) : [];
 
   return (
     <div className="my-1.5 overflow-hidden rounded-lg border border-line bg-surface">
-      {math && done && snippet && (
+      {formulas.length > 0 && (
         <div className="flex flex-col gap-1 border-b border-line px-2.5 py-2" aria-label="Formel-Vorschau">
-          {formulasForPreview(snippet).map((f, i) => <Formula key={i} formula={f} />)}
+          {formulas.map((f, i) => <Formula key={i} formula={f} />)}
         </div>
       )}
       <div className="flex items-center justify-between border-b border-line bg-surface-2 px-2 py-0.5">
@@ -44,7 +45,7 @@ export function CodeBlock({ code, lang, done }: { code: string; lang: string; do
         break-words text-fg"><code>{snippet}</code></pre>
       {shortened && (
         <p className="border-t border-line px-2.5 py-1 text-[10.5px] text-faint">
-          Präambel und \documentclass entfernt, damit der Ausschnitt in einen Eintrag passt.
+          Angepasst (Präambel entfernt bzw. fehlendes \end ergänzt), damit der Ausschnitt in einen Eintrag passt.
         </p>
       )}
     </div>

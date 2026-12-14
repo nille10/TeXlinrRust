@@ -88,5 +88,16 @@ describe("KI-Assistent", () => {
       fireEvent.click(screen.getByRole("button", { name: "Standard", hidden: true }));
       expect(url).toHaveValue("https://chat-ai.academiccloud.de/v1");
     });
+
+    it("zeigt geladene Modelle als Auswahlliste", () => {
+      useKi.setState({ models: ["a-modell", "b-modell", "meta-llama-3.1-8b-instruct"] });
+      render(<AppShell />);
+      act(() => useView.getState().setSettingsOpen(true, "ki"));
+      const select = screen.getByRole("combobox", { name: "Modell", hidden: true });
+      expect(select.querySelectorAll("option")).toHaveLength(3);
+      fireEvent.change(select, { target: { value: "b-modell" } });
+      expect(useKi.getState().config.model).toBe("b-modell");
+      useKi.setState({ models: [] });
+    });
   });
 });

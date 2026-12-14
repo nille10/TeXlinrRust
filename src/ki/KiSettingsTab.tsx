@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { KeyRound, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "../components/Button";
 import { toAppError } from "../lib/ipc";
-import { DEFAULT_BASE_URL, MODEL_SUGGESTIONS, useKi } from "./store";
+import { DEFAULT_BASE_URL, useKi } from "./store";
 
 const INPUT = `h-9 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-2 px-3 font-mono text-[12.5px]
   outline-none focus:border-accent`;
@@ -22,10 +22,15 @@ export function KiSettingsTab() {
   const [configMsg, setConfigMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [modelsMsg, setModelsMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [loadingModels, setLoadingModels] = useState(false);
+  const [manual, setManual] = useState(false);
 
   useEffect(() => {
     void loadConnection();
   }, [loadConnection]);
+  // Liste einmal selbst holen, sobald ein Token da ist.
+  useEffect(() => {
+    if (tokenMasked && useKi.getState().models.length === 0) void loadModels().catch(() => undefined);
+  }, [tokenMasked, config.baseUrl, loadModels]);
   useEffect(() => {
     setBaseUrl(config.baseUrl);
     setModel(config.model);
@@ -74,7 +79,7 @@ export function KiSettingsTab() {
   };
 
   const showInput = !tokenMasked || editing;
-  const modelOptions = models.length ? models : MODEL_SUGGESTIONS;
+  const useList = models.length > 0 && !manual;
 
   return (
     <div className="flex flex-col gap-4">
@@ -152,24 +157,41 @@ export function KiSettingsTab() {
       <section className="flex flex-col gap-2">
         <label htmlFor="ki-model" className="text-[12.5px] font-medium">Modell</label>
         <div className="flex gap-2">
-          <input
-            id="ki-model"
-            list="ki-models"
-            spellCheck={false}
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            onBlur={() => void storeConfig({ baseUrl, model })}
-            className={INPUT}
-          />
+          {useList ? (
+            <select
+              id="ki-model"
+              value={model}
+              onChange={(e) => {
+                setModel(e.target.value);
+                void storeConfig({ baseUrl, model: e.target.value });
+              }}
+              className={`${INPUT} cursor-pointer`}
+            >
+              {!models.includes(model) && <option value={model}>{model} (nicht in der Liste)</option>}
+              {models.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          ) : (
+            <input
+              id="ki-model"
+              spellCheck={false}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              onBlur={() => void storeConfig({ baseUrl, model })}
+              className={INPUT}
+            />
+          )}
           <Button className="h-9" icon={<RefreshCw size={13} className={loadingModels ? "animate-spin" : ""} />}
             disabled={!tokenMasked || loadingModels} onClick={() => void fetchModels()}
             title={tokenMasked ? "Modelle beim Dienst abfragen" : "Zuerst einen Token speichern"}>
             Modelle laden
           </Button>
         </div>
-        <datalist id="ki-models">
-          {modelOptions.map((m) => <option key={m} value={m} />)}
-        </datalist>
+        {models.length > 0 && (
+          <button type="button" onClick={() => setManual(!manual)}
+            className="self-start text-[11.5px] text-accent hover:underline">
+            {manual ? "Aus der Liste wählen" : "Modellnamen selbst eintragen"}
+          </button>
+        )}
         {modelsMsg && <Note error={modelsMsg.error}>{modelsMsg.text}</Note>}
         {configMsg && <Note error={configMsg.error}>{configMsg.text}</Note>}
       </section>

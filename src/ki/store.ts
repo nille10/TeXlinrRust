@@ -150,7 +150,9 @@ export const useKi = create<KiStore>((set, get) => {
         set({ config });
         return;
       }
-      set({ config: await ipc.kiConfigSet(config) });
+      const previous = get().config.baseUrl;
+      const saved = await ipc.kiConfigSet(config);
+      set({ config: saved, models: saved.baseUrl === previous ? get().models : [] });
     },
     saveToken: async (token) => {
       if (!inTauri()) throw toAppError(new Error("Token speichern geht nur in der App."));
