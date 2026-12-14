@@ -1,9 +1,10 @@
 import {
   ChevronsDownUp, ChevronsUpDown, Columns3, Hammer, IndentDecrease, IndentIncrease,
-  ListPlus, Loader2, PanelRight, Plus, SquarePlus, Trash2,
+  ListPlus, Loader2, LocateFixed, PanelRight, Plus, SquarePlus, Trash2,
 } from "lucide-react";
 import { IconButton } from "../components/IconButton";
 import { formatShortcut } from "../lib/platform";
+import { editorFocused } from "../editor/editorBridge";
 import { useBuild } from "../state/build";
 import { useProject } from "../state/project";
 import { useView } from "../state/view";
@@ -16,6 +17,7 @@ export function Toolbar() {
   const hasSelection = useProject((s) => s.selection.length > 0);
   const abilities = useProject((s) => s.abilities);
   const running = useBuild((s) => s.running);
+  const hasPdf = useBuild((s) => s.pdfVersion > 0);
   const s = (a: string) => formatShortcut(a);
   const off = !hasProject;
   return (
@@ -55,6 +57,12 @@ export function Toolbar() {
         <Columns3 size={16} />
       </IconButton>
       <div className="flex-1" />
+      {/* Wie Strg/⌘+J: aus dem Notizfeld die Cursorzeile, sonst die Überschrift. Der Knopf nimmt
+          dem Editor den Fokus nicht, damit die Cursorzeile zählt. */}
+      <IconButton label="Im PDF zeigen" shortcut={s("CmdOrCtrl+J")} disabled={off || !hasSelection || !hasPdf}
+        onMouseDown={(e) => e.preventDefault()} onClick={() => void A.showInPdf(editorFocused())}>
+        <LocateFixed size={16} />
+      </IconButton>
       <IconButton label="PDF-Vorschau" onClick={togglePreview} aria-pressed={previewVisible}
         className={previewVisible ? "text-accent" : ""}>
         <PanelRight size={16} />

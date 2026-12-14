@@ -228,6 +228,12 @@ async function tests() {
         return { x: Math.round(r.left + 8), y: Math.round(r.top + r.height / 2) };`));
     });
 
+    await step("Knopf „Im PDF zeigen“ in der Werkzeugleiste", async () => {
+      await sleep(2100); // Hervorhebung von eben ist verschwunden
+      await click(await wd("POST", s("/element"), { using: "css selector", value: "button[aria-label='Im PDF zeigen']" }));
+      await waitFor("Hervorhebung im PDF", async () => (await count("[data-synctex-flash]")) === 1);
+    });
+
     await step("Strg+Klick ins PDF wählt den Eintrag", async () => {
       if (!mark) throw new Error("keine Stelle aus dem vorigen Schritt");
       await click(await treeItem("Grundlagen"));
