@@ -161,6 +161,8 @@ export interface LatexMetadata {
   autoren: string[];
   ort: string;
   betreuer: string[];
+  /** Leer heißt „heute“ (\today). */
+  datum: string;
 }
 
 export interface LatexSettings {
@@ -172,6 +174,10 @@ export interface LatexSettings {
   pageBreakMode: PageBreakMode;
   showPageNumbers: boolean;
   logoLabel: string;
+  /** Eigene Zeilen vor \begin{document} (Pakete, Befehle). */
+  preamble: string;
+  /** Abbildungsverzeichnis einfügen. */
+  listOfFigures: boolean;
 }
 
 export interface SourceEntry {
@@ -316,6 +322,7 @@ export const ipc = {
   projectOpenRecent: (path: string) => call<Snapshot | null>("project_open_recent", { path }),
   projectForgetRecent: (path: string) => call<RecentProject[]>("project_forget_recent", { path }),
   projectImport: () => call<ImportReport | null>("project_import"),
+  projectImportTex: () => call<ImportReport | null>("project_import_tex"),
   projectSave: () => call<Snapshot>("project_save"),
   projectSaveAs: (name: string) => call<Snapshot | null>("project_save_as", { name }),
   projectClose: () => call<boolean>("project_close"),

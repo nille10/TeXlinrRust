@@ -37,6 +37,7 @@ Für jeden Punkt: Ergebnis unter Windows (W) und macOS (M) eintragen.
 - [ ] W [ ] M App startet, Startbildschirm mit „Neues Projekt“, „Öffnen“, „Importieren“ und den zuletzt geöffneten Projekten.
 - [ ] W [ ] M Neues Projekt anlegen: Name eingeben, Ordner wählen; ein Projektordner mit `projekt.texlinr` und `img/` entsteht.
 - [ ] W [ ] M Alte Java-Datei (`.xml` und `.json`) importieren: Gliederung, Spalten, Notizen, Quellen und Formalitäten sind vollständig; verwendete Bilder werden in den Projektordner kopiert. Ein Import in einen vorhandenen, nicht leeren Ordner wird abgelehnt.
+- [ ] W [ ] M LaTeX-Datei (`.tex`) importieren: Abschnitte werden Einträge, Titel/Autor/Datum stehen in den Formalitäten, die Präambel fehlt, Bilder sind in der Bibliothek. Auch ein Dokument mit kaputten Formeln wird ohne Fehler und ohne Textverlust gelesen.
 - [ ] W [ ] M Speichern (Strg/Cmd+S), Speichern unter (Strg/Cmd+Umschalt+S), Export als XML/JSON.
 - [ ] W [ ] M Ungespeicherte Änderung: Titel zeigt den Stern; Schließen fragt nach dem Speichern.
 - [ ] W [ ] M Beim nächsten Start öffnet sich das zuletzt verwendete Projekt.

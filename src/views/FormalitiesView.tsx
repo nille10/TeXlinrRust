@@ -15,12 +15,15 @@ interface Form {
   abteilung: string;
   logoLabel: string;
   ort: string;
+  datum: string;
   autoren: string;
   betreuer: string;
   pageWidth: number;
   pageUnit: string;
   pageBreakMode: LatexSettings["pageBreakMode"];
   showPageNumbers: boolean;
+  preamble: string;
+  listOfFigures: boolean;
 }
 
 const parseLines = (text: string) => text.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l !== "");
@@ -30,8 +33,11 @@ export function toForm(s: LatexSettings): Form {
   return {
     mode: s.mode, coverPage: s.coverPage, titel: m.titel, artDerArbeit: m.artDerArbeit,
     fachbereich: m.fachbereich, abteilung: m.abteilung, logoLabel: s.logoLabel, ort: m.ort,
+    datum: m.datum ?? "",
     autoren: m.autoren.join("\n"), betreuer: m.betreuer.join("\n"), pageWidth: s.pageWidth,
     pageUnit: s.pageUnit, pageBreakMode: s.pageBreakMode, showPageNumbers: s.showPageNumbers,
+    preamble: s.preamble ?? "",
+    listOfFigures: s.listOfFigures ?? false,
   };
 }
 
@@ -43,13 +49,15 @@ export function fromForm(f: Form): LatexSettings {
     metadata: {
       fachbereich: f.fachbereich.trim(), abteilung: f.abteilung.trim(), titel: f.titel.trim(),
       artDerArbeit: f.artDerArbeit.trim(), autoren: parseLines(f.autoren), ort: f.ort.trim(),
-      betreuer: parseLines(f.betreuer),
+      betreuer: parseLines(f.betreuer), datum: f.datum.trim(),
     },
     pageWidth: f.pageWidth,
     pageUnit: f.pageUnit,
     pageBreakMode: f.pageBreakMode,
     showPageNumbers: f.showPageNumbers,
     logoLabel: f.logoLabel,
+    preamble: f.preamble,
+    listOfFigures: f.listOfFigures,
   };
 }
 
@@ -166,6 +174,30 @@ export function FormalitiesView() {
         <Row label="Autoren:" htmlFor="f-autoren" top>
           <textarea id="f-autoren" rows={3} title="Ein Autor pro Zeile" value={form.autoren}
             onChange={(e) => change({ autoren: e.target.value })} className={`${input} h-auto py-1`} />
+        </Row>
+
+        <Row label="Datum:" htmlFor="f-datum">
+          <input id="f-datum" value={form.datum} placeholder="(heute)"
+            title={"Leer lassen für das Datum des Builds (\\today)"}
+            onChange={(e) => change({ datum: e.target.value })} className={input} />
+        </Row>
+
+        <Row label="Verzeichnisse:">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={form.listOfFigures}
+              onChange={(e) => change({ listOfFigures: e.target.checked })} />
+            Abbildungsverzeichnis einfügen
+          </label>
+        </Row>
+        <Row label="Eigene Präambel:" htmlFor="f-preamble" top>
+          <div className="flex flex-col gap-0.5">
+            <textarea id="f-preamble" rows={5} spellCheck={false} value={form.preamble}
+              placeholder={"z. B. \\usepackage{tikz}"}
+              title={"Zusätzliche Pakete und Befehle, stehen im Dokument direkt vor \\begin{document}"}
+              onChange={(e) => change({ preamble: e.target.value })}
+              className={`${input.replace("w-[28ch]", "w-[56ch]")} h-auto py-1 font-mono text-[12px]`} />
+            <span className="text-[11px] text-faint">{"Steht direkt vor \\begin{document}, z. B. für \\usepackage"}</span>
+          </div>
         </Row>
 
         <Section title="Titelseite" />

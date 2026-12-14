@@ -46,6 +46,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "Importieren (TeXlinr 1.x)…",
             None,
         )?)
+        .item(&item(
+            app,
+            "project.importTex",
+            "LaTeX-Datei importieren (.tex)…",
+            None,
+        )?)
         .separator()
         .item(&item(
             app,

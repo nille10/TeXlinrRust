@@ -42,6 +42,7 @@ const HANDLERS: Record<string, () => void> = {
   "project.new": A.newProject,
   "project.open": () => void A.openProject(),
   "project.import": () => void A.importLegacy(),
+  "project.importTex": () => void A.importTex(),
   "project.save": () => void A.saveProject(),
   "project.saveAs": A.saveProjectAs,
   "project.exportXml": () => void A.exportLegacy("xml"),

@@ -78,6 +78,9 @@ pub struct LatexMetadata {
     pub autoren: Vec<String>,
     pub ort: String,
     pub betreuer: Vec<String>,
+    /// Datum auf der Titelseite; leer heißt „heute“ (`\today`). Neu gegenüber Java.
+    #[serde(default)]
+    pub datum: String,
 }
 
 impl Default for LatexMetadata {
@@ -90,6 +93,7 @@ impl Default for LatexMetadata {
             autoren: Vec::new(),
             ort: "Deine Stadt".into(),
             betreuer: Vec::new(),
+            datum: String::new(),
         }
     }
 }
@@ -105,6 +109,13 @@ pub struct LatexSettings {
     pub page_break_mode: PageBreakMode,
     pub show_page_numbers: bool,
     pub logo_label: String,
+    /// Eigene Zeilen für die Präambel (Pakete, Befehle), direkt vor `\begin{document}`.
+    /// Neu gegenüber Java.
+    #[serde(default)]
+    pub preamble: String,
+    /// Abbildungsverzeichnis (`\listoffigures`) einfügen. Neu gegenüber Java, aus.
+    #[serde(default)]
+    pub list_of_figures: bool,
 }
 
 impl Default for LatexSettings {
@@ -118,6 +129,8 @@ impl Default for LatexSettings {
             page_break_mode: PageBreakMode::Automatic,
             show_page_numbers: true,
             logo_label: String::new(),
+            preamble: String::new(),
+            list_of_figures: false,
         }
     }
 }

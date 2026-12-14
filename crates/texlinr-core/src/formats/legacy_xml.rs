@@ -105,6 +105,16 @@ pub fn write(project: &Project) -> String {
     for b in &m.betreuer {
         formalities.push(Element::new("betreuer").text(b.clone()));
     }
+    // Neu gegenüber Java; nur wenn gesetzt, damit die Datei sonst wie in Java bleibt.
+    if s.list_of_figures {
+        formalities = formalities.attr("listOfFigures", "true");
+    }
+    if !m.datum.is_empty() {
+        formalities.push(Element::new("datum").text(m.datum.clone()));
+    }
+    if !s.preamble.is_empty() {
+        formalities.push(Element::new("preamble").text(s.preamble.clone()));
+    }
     outline.push(formalities);
 
     let mut sources = Element::new("sources");
@@ -183,6 +193,7 @@ fn parse_formalities(root: Node) -> LatexSettings {
         autoren: descendants(f, "autor").map(text_content).collect(),
         ort: child_text(f, "ort", &dm.ort),
         betreuer: descendants(f, "betreuer").map(text_content).collect(),
+        datum: child_text(f, "datum", ""),
     };
     LatexSettings {
         mode: LatexExportMode::from_name(f.attribute("mode")),
@@ -208,6 +219,10 @@ fn parse_formalities(root: Node) -> LatexSettings {
             .map(java::parse_boolean)
             .unwrap_or(defaults.show_page_numbers),
         logo_label: f.attribute("logo").unwrap_or("").to_string(),
+        preamble: child_text(f, "preamble", ""),
+        list_of_figures: f
+            .attribute("listOfFigures")
+            .is_some_and(java::parse_boolean),
     }
     .normalized()
 }

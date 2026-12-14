@@ -76,6 +76,7 @@ pub fn run() {
             commands::project::project_open_recent,
             commands::project::project_forget_recent,
             commands::project::project_import,
+            commands::project::project_import_tex,
             commands::project::project_save,
             commands::project::project_save_as,
             commands::project::project_close,

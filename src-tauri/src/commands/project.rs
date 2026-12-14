@@ -17,6 +17,7 @@ use crate::state::AppState;
 pub const GENERATOR: &str = concat!("TeXlinr ", env!("CARGO_PKG_VERSION"));
 
 const LEGACY_FILTER: (&str, &[&str]) = ("TeXlinr 1.x (*.xml, *.json)", &["xml", "json"]);
+const TEX_FILTER: (&str, &[&str]) = ("LaTeX-Dokument (*.tex)", &["tex"]);
 const PROJECT_FILTER: (&str, &[&str]) = ("TeXlinr-Projekt (projekt.texlinr)", &["texlinr"]);
 
 #[derive(Serialize)]
@@ -293,6 +294,38 @@ pub async fn project_import(
     };
     let result =
         project_dir::import_legacy(&file, image_dir.as_deref(), &parent, &name, GENERATOR)?;
+    let snapshot = install(&app, &state, result.paths, result.project);
+    Ok(Some(ImportReport {
+        snapshot,
+        warnings: result.warnings,
+        copied_images: result.copied_images,
+    }))
+}
+
+/// Legt aus einer `.tex`-Datei ein neues Projekt an (Gegenstück zum LaTeX-Export).
+#[tauri::command]
+pub async fn project_import_tex(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<ImportReport>> {
+    if !ensure_saved(&app, &state)? {
+        return Ok(None);
+    }
+    let Some(file) = dialogs::pick_file(&app, "LaTeX-Datei wählen", &[TEX_FILTER], None) else {
+        return Ok(None);
+    };
+    let name = file
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "Projekt".into());
+    let Some(parent) = dialogs::pick_folder(
+        &app,
+        &format!("Ordner wählen, in dem das Projekt „{name}“ angelegt wird"),
+        file.parent(),
+    ) else {
+        return Ok(None);
+    };
+    let result = project_dir::import_tex(&file, &parent, &name, GENERATOR)?;
     let snapshot = install(&app, &state, result.paths, result.project);
     Ok(Some(ImportReport {
         snapshot,

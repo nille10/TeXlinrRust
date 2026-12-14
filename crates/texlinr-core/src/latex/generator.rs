@@ -119,12 +119,16 @@ impl Context<'_> {
             escape_latex(self.project.title())
         ));
         tex.push_str(&format!("\\author{{{}}}\n", authors.join(" \\and ")));
-        tex.push_str("\\date{\\today}\n\n");
+        tex.push_str(&format!("\\date{{{}}}\n\n", date(&s.metadata)));
+        add_own_preamble(&mut tex, s);
         tex.push_str("\\begin{document}\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n");
         }
         tex.push_str("\\maketitle\n\n");
+        if s.list_of_figures {
+            tex.push_str(LIST_OF_FIGURES);
+        }
         tex.push_str(body);
         tex.push_str(&self.bibliography());
         tex.push_str("\\end{document}\n");
@@ -140,6 +144,7 @@ impl Context<'_> {
             s.paper_options()
         ));
         tex.push_str(EXPERT_PREAMBLE_TAIL);
+        add_own_preamble(&mut tex, s);
         tex.push_str("\\begin{document}\n\n");
         if !s.show_page_numbers {
             tex.push_str("\\pagenumbering{gobble}\n\n");
@@ -149,8 +154,13 @@ impl Context<'_> {
             tex.push_str("\\newpage\n\n");
             tex.push_str("\\thispagestyle{empty}\n");
             tex.push_str("\\tableofcontents\n");
+            if s.list_of_figures {
+                tex.push_str("\\listoffigures\n");
+            }
             tex.push_str("\\newpage\n\n");
             tex.push_str("\\setcounter{page}{1}\n\n");
+        } else if s.list_of_figures {
+            tex.push_str(LIST_OF_FIGURES);
         }
         tex.push_str(body);
         tex.push_str(&self.bibliography());
@@ -202,7 +212,7 @@ impl Context<'_> {
             sb.push_str(&format!("{} \\\\\n", title_line(autor)));
         }
         sb.push_str("\\vspace{1cm} \n");
-        sb.push_str(&format!("{}, \\today \\\\\n", escape_latex(&m.ort)));
+        sb.push_str(&format!("{}, {} \\\\\n", escape_latex(&m.ort), date(m)));
         sb.push_str("\\vspace{2.5cm}%\n");
         sb.push_str("Betreut von\\\\ ");
         let betreuer: Vec<String> = m.betreuer.iter().map(|b| title_line(b)).collect();
@@ -234,6 +244,105 @@ impl Context<'_> {
         format!(
             "\n\\ifdefined\\phantomsection\\phantomsection\\fi\n\\addcontentsline{{toc}}{{section}}{{\\refname}}\n\\bibliographystyle{{plain}}\n\\bibliography{{{BIB_FILE}}}\n\n"
         )
+    }
+}
+
+/// Abbildungsverzeichnis vor dem ersten Abschnitt (Einstellung in den Formalitäten).
+const LIST_OF_FIGURES: &str = "\\listoffigures\n\n";
+
+/// Kopfzeile vor der eigenen Präambel; der Import erkennt daran, was der Nutzer eingetragen hat.
+pub const OWN_PREAMBLE_MARKER: &str = "% ---- Eigene Präambel (TeXlinr) ----";
+
+/// Hängt die eigene Präambel aus den Formalitäten an die Präambel der Vorlage `tex` an.
+///
+/// Pakete, die die Vorlage schon lädt, werden nicht noch einmal geladen: LaTeX bräche sonst
+/// mit „Option clash“ ab, sobald die Optionen abweichen (etwa nach dem Wechsel der Vorlage).
+/// Ihre Optionen gehen bei hyperref an `\hypersetup`, sonst per `\PassOptionsToPackage` vor
+/// `\documentclass`.
+fn add_own_preamble(tex: &mut String, s: &LatexSettings) {
+    let text = s.preamble.trim_end();
+    if java::is_blank(text) {
+        return;
+    }
+    let loaded: Vec<String> = text_packages(tex)
+        .into_iter()
+        .flat_map(|(_, n)| n)
+        .collect();
+    let mut top = String::new();
+    let mut block = String::new();
+    for line in text.lines() {
+        let Some((options, names)) = package_line(line) else {
+            block.push_str(line);
+            block.push('\n');
+            continue;
+        };
+        let (dup, rest): (Vec<String>, Vec<String>) =
+            names.into_iter().partition(|n| loaded.contains(n));
+        if dup.is_empty() {
+            block.push_str(line);
+            block.push('\n');
+            continue;
+        }
+        let opt = options
+            .as_ref()
+            .map(|o| format!("[{o}]"))
+            .unwrap_or_default();
+        if !rest.is_empty() {
+            block.push_str(&format!("\\usepackage{opt}{{{}}}\n", rest.join(", ")));
+        }
+        block.push_str(&format!("% {} lädt die Vorlage schon\n", dup.join(", ")));
+        if let Some(o) = &options {
+            for name in &dup {
+                if name == "hyperref" {
+                    block.push_str(&format!("\\hypersetup{{{o}}}\n"));
+                } else {
+                    top.push_str(&format!("\\PassOptionsToPackage{{{o}}}{{{name}}}\n"));
+                }
+            }
+        }
+    }
+    tex.insert_str(0, &top);
+    tex.push_str(OWN_PREAMBLE_MARKER);
+    tex.push('\n');
+    tex.push_str(block.trim_end());
+    tex.push_str("\n\n");
+}
+
+/// Alle `\usepackage[…]{…}` einer Präambel, je Zeile.
+fn text_packages(tex: &str) -> Vec<(Option<String>, Vec<String>)> {
+    tex.lines().filter_map(package_line).collect()
+}
+
+/// Eine Zeile `\usepackage[Optionen]{a, b}` (Kommentar dahinter erlaubt).
+fn package_line(line: &str) -> Option<(Option<String>, Vec<String>)> {
+    let rest = line.trim_start().strip_prefix("\\usepackage")?;
+    let (options, rest) = match rest.strip_prefix('[') {
+        Some(r) => {
+            let end = r.find(']')?;
+            (Some(r[..end].trim().to_string()), &r[end + 1..])
+        }
+        None => (None, rest),
+    };
+    let rest = rest.trim_start().strip_prefix('{')?;
+    let end = rest.find('}')?;
+    let after = rest[end + 1..].trim();
+    if !(after.is_empty() || after.starts_with('%')) {
+        return None;
+    }
+    let names = rest[..end]
+        .split(',')
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+        .collect();
+    Some((options, names))
+}
+
+/// Datum des Dokuments: `\today`, solange keins eingetragen ist (wie in Java immer).
+fn date(m: &LatexMetadata) -> String {
+    if java::is_blank(&m.datum) {
+        "\\today".into()
+    } else {
+        escape_latex(java::trim(&m.datum))
     }
 }
 
