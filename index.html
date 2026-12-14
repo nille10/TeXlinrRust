@@ -20,6 +20,7 @@
         <a href="./" aria-current="page">Start</a>
         <a href="download.html">Download</a>
         <a href="handbuch.html">Handbuch</a>
+        <a href="#geschichte">Geschichte</a>
         <a href="#" data-donate>Spenden</a>
         <a href="https://github.com/nille10/TeXlinrRust">GitHub</a>
       </nav>
@@ -30,6 +31,7 @@
     <div class="hero wrap">
       <img src="img/logo.png" alt="TeXlinr-Logo" class="logo-img">
       <h1>Schreiben in Gliederungen.<br>Setzen mit LaTeX.</h1>
+      <p class="tagline">Aus einem echten studentischen Problem entstanden, zu einer umfassenden wissenschaftlichen Schreibumgebung gewachsen.</p>
       <p class="lead">TeXlinr ist ein Outliner für Haus-, Bachelor- und Masterarbeiten. Sie gliedern Ihre Arbeit als Baum, schreiben Notizen zu jedem Abschnitt und erhalten mit einem Tastendruck ein sauber gesetztes PDF.</p>
       <div class="actions">
         <a class="btn btn-primary" href="download.html">Kostenlos herunterladen</a>
@@ -96,6 +98,60 @@
             <p>TeXlinr prüft die Datei vollständig, bevor es etwas ändert: Sie sehen, welche Quellen hinzukommen, welche übersprungen werden und welche Einträge fehlerhaft sind, mit Zeilennummer. Vorhandene Quellen bleiben unverändert.</p>
           </div>
           <img src="img/bib-pruefbericht.jpg" alt="Prüfbericht beim Import einer .bib-Datei" width="1200" height="829" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section class="soft" id="geschichte">
+      <div class="wrap">
+        <h2>Die Entstehungsgeschichte</h2>
+        <p class="section-lead">TeXlinr ist aus einem echten studentischen Problem entstanden: Lange Arbeiten in LaTeX verlieren schnell den Überblick. Aus einem kleinen Gliederungswerkzeug wurde Schritt für Schritt eine vollständige Schreibumgebung.</p>
+        <ol class="timeline">
+          <li>
+            <div class="timeline-text">
+              <span class="step">1</span>
+              <h3>JOutlinr</h3>
+              <p>Der Anfang: ein Outliner in Java (Swing). Einträge als Baum gliedern, Notizen schreiben, eigene Spalten zum Abhaken. Nur Gliederung, noch kein LaTeX.</p>
+            </div>
+            <img src="img/geschichte-joutlinr.jpg" alt="JOutlinr: roter Java-Outliner mit Gliederung, Checkbox-Spalte und Notizfeld" width="1162" height="785" loading="lazy">
+          </li>
+          <li>
+            <div class="timeline-text">
+              <span class="step">2</span>
+              <h3>TeXlinr 1.x (Java)</h3>
+              <p>Aus dem Outliner wird ein LaTeX-Werkzeug: Bilder, Quellen und Formalitäten, Export nach LaTeX und eine eingebaute PDF-Vorschau, die mit einem Klick das fertige Dokument zeigt.</p>
+            </div>
+            <img src="img/geschichte-texlinr-java.jpg" alt="TeXlinr 1.x in Java: blaue Oberfläche mit Gliederung und PDF-Vorschau" width="1400" height="741" loading="lazy">
+          </li>
+          <li>
+            <div class="timeline-text">
+              <span class="step">3</span>
+              <h3>TeXlinr heute</h3>
+              <p>Komplett neu gebaut mit Rust, Tauri und React: schneller, als echte App für Windows, macOS und Linux, mit SyncTeX, Import von <code>.tex</code> und <code>.bib</code> und vielem mehr. Alte Projekte lassen sich übernehmen; die Java-Version wird nicht mehr weiterentwickelt.</p>
+            </div>
+            <img src="img/app-synctex.jpg" alt="TeXlinr heute mit Gliederung, Notiz und PDF-Vorschau" width="1400" height="695" loading="lazy">
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="ki">
+      <div class="wrap">
+        <h2>KI-gestützt entwickelt</h2>
+        <p class="section-lead">Transparenz ist uns wichtig: Die aktuelle Version von TeXlinr wurde mit Unterstützung von KI entwickelt.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Wie wir arbeiten</h3>
+            <p>Code, Tests und Dokumentation entstehen im Dialog mit einem KI-Assistenten (Claude von Anthropic). Ideen, Anforderungen und Entscheidungen kommen vom Entwickler, der jede Änderung prüft.</p>
+          </div>
+          <div class="card">
+            <h3>Abgesichert durch Tests</h3>
+            <p>Jede Änderung läuft als Pull Request durch automatische Tests unter Windows, macOS und Linux: Unit-Tests, Vergleiche der LaTeX-Ausgabe Byte für Byte mit der Java-Version und End-to-End-Tests der echten App.</p>
+          </div>
+          <div class="card">
+            <h3>Alles nachvollziehbar</h3>
+            <p>Der gesamte Quellcode, jeder Pull Request und jede Entscheidung sind öffentlich auf <a href="https://github.com/nille10/TeXlinrRust">GitHub</a> einsehbar.</p>
+          </div>
         </div>
       </div>
     </section>
