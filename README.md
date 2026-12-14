@@ -1,13 +1,15 @@
 # TeXlinr (Rust + Tauri)
 
-Neuaufbau von [TeXlinr](https://github.com/nille10/TeXlinr) mit Rust, Tauri 2 und React.
-Die Java-Version bleibt unverändert; dieses Repository ist ein eigenständiges neues Projekt.
+Nachfolger von [TeXlinr](https://github.com/nille10/TeXlinr), neu gebaut mit Rust, Tauri 2 und React.
+Die Java-Version wird nicht mehr unterstützt. Website, Download und Handbuch: [texlinr.de](https://texlinr.de)
 
 ## Stand
 
-Phase C: Grundgerüst. Fenster, Menü, Einstellungen (Dunkelmodus, Vollbild, Akzentfarben),
-Logging und Fehlerbehandlung laufen. Projekte, Gliederung, Bilder, Quellen und die PDF-Erzeugung
-folgen ab Phase D. Siehe `docs/migration-analysis/` und `docs/architecture/`.
+Projekte, Gliederung (mit Drag & Drop und Kontextmenü), Notizeditor mit Formatierungsknöpfen, Suche,
+Bilder, Quellen und PDF-Erzeugung laufen. Importiert werden `.tex`-Dateien (inkl. eigener Präambel,
+Datum und Abbildungsverzeichnis, die auch in JSON und XML gespeichert werden) und `.bib`-Dateien.
+SyncTeX: Strg+Klick in der Vorschau springt zum Eintrag, Strg+J oder „Im PDF zeigen“ zurück ins PDF.
+Analyse und Entscheidungen stehen in `docs/migration-analysis/` und `docs/architecture/`.
 
 ## Voraussetzungen
 
@@ -21,6 +23,7 @@ folgen ab Phase D. Siehe `docs/migration-analysis/` und `docs/architecture/`.
 npm ci
 npm run tauri dev      # App mit Hot Reload
 npm test               # Frontend-Tests
+npm run e2e            # E2E-Test der echten App per WebDriver
 cargo test --workspace # Rust-Tests
 npm run tauri build    # Installationspaket
 ```
@@ -29,17 +32,20 @@ npm run tauri build    # Installationspaket
 
 | Ordner | Inhalt |
 |---|---|
-| `crates/texlinr-core` | Fachlogik ohne Tauri (Dateisystem, später Projektformat, LaTeX-Erzeugung) |
+| `crates/texlinr-core` | Fachlogik ohne Tauri (Projektformat, Import/Export, LaTeX-Erzeugung, PDF-Build) |
 | `src-tauri` | Tauri-App: Befehle, Menü, Einstellungen, Logging |
 | `src` | Oberfläche (React, TypeScript, Tailwind) |
-| `docs` | Analyse und Architekturentscheidungen |
+| `e2e` | E2E-Test der gebauten App |
+| `reference` | Golden-Master-Fälle gegen die Java-Version |
+| `docs` | Analyse, Architekturentscheidungen, Abnahme-Checkliste |
 
 Logs liegen im App-Datenordner unter `logs/`; die Stufe lässt sich mit `TEXLINR_LOG=debug` erhöhen.
 
 ## Website
 
-Die Projekt-Website (Start, Download, Handbuch) liegt im eigenen Branch `gh-pages` und wird von
-GitHub Pages direkt aus diesem Branch ausgeliefert. Sie ist deshalb nicht Teil von `main`.
+Die Website [texlinr.de](https://texlinr.de) (Start, Download, Handbuch, Vorlagen) liegt im eigenen
+Branch `gh-pages` und wird von GitHub Pages direkt aus diesem Branch ausgeliefert. Sie ist deshalb
+nicht Teil von `main`.
 
 ## Lizenz
 
