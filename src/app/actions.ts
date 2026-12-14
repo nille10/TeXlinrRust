@@ -6,7 +6,8 @@ import { inTauri, ipc, type ImportReport, type OutlineUpdate, type Snapshot } fr
 import { reportError } from "../lib/errors";
 import { flushPending } from "../lib/pending";
 import { useBuild } from "../state/build";
-import { coreSelection, currentNode, findNode, useProject } from "../state/project";
+import { ancestors, coreSelection, currentNode, findNode, useProject } from "../state/project";
+import { cursorLine, showLine } from "../editor/editorBridge";
 import { useToasts } from "../state/toast";
 import { useView } from "../state/view";
 
@@ -168,6 +169,56 @@ export async function build() {
     status(report.cancelled ? "Build abgebrochen" : "Kompilierung fehlgeschlagen");
     if (!report.cancelled) b.setFailed(report);
   }
+}
+
+// ── SyncTeX: zwischen PDF und Gliederung springen ───────────────────────────
+
+/**
+ * Strg/⌘+Klick in die Vorschau: den Eintrag an dieser Stelle wählen und den Cursor in die
+ * passende Zeile seiner Notiz setzen. `x`/`y` in PDF-Punkten ab der linken oberen Ecke.
+ */
+export async function jumpToSource(page: number, x: number, y: number) {
+  const pos = await guarded(() => ipc.synctexEdit(page, x, y), "Sprung ins Dokument fehlgeschlagen");
+  if (pos === undefined) return;
+  const p = useProject.getState();
+  if (!pos || !p.snapshot || !findNode(p.snapshot.root, pos.node)) {
+    status("Zu dieser Stelle im PDF gehört kein Eintrag");
+    return;
+  }
+  useView.getState().setArea("tree");
+  ancestors(p.snapshot.root, pos.node).forEach((id) => {
+    if (id !== p.snapshot!.root.id) p.setExpanded(id, true);
+  });
+  p.select([pos.node], pos.node);
+  showLine(pos.node, pos.line ?? 0);
+  const title = findNode(p.snapshot.root, pos.node)?.title ?? "";
+  status(pos.line === null ? `Eintrag „${title}“` : `Eintrag „${title}“, Zeile ${pos.line + 1}`);
+}
+
+/**
+ * „Im PDF zeigen“ (Strg/⌘+J): mit `fromEditor` die Zeile der Notiz, in der der Cursor steht,
+ * sonst die Überschrift des gewählten Eintrags in der Vorschau zeigen.
+ */
+export async function showInPdf(fromEditor = false) {
+  const node = currentNode();
+  if (!node) {
+    status("Erst einen Eintrag wählen");
+    return;
+  }
+  if (useBuild.getState().pdfVersion === 0) {
+    status("Noch kein PDF – erst bauen (F5)");
+    return;
+  }
+  const line = fromEditor ? cursorLine(node.id) : null;
+  const at = await guarded(() => ipc.synctexView(node.id, line), "Sprung ins PDF fehlgeschlagen");
+  if (at === undefined) return;
+  if (!at) {
+    status(`„${node.title}“ steht nicht im zuletzt gebauten PDF – neu bauen (F5)`);
+    return;
+  }
+  if (!useView.getState().previewVisible) useView.getState().togglePreview();
+  useBuild.getState().showInPdf(at);
+  status(`Seite ${at.page}`);
 }
 
 export async function exportTex() {

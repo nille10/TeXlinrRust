@@ -173,6 +173,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             "PDF-Vorschau ein/aus",
             None,
         )?)
+        .item(&item(
+            app,
+            "view.showInPdf",
+            "Im PDF zeigen",
+            Some("CmdOrCtrl+J"),
+        )?)
         .item(&item(app, "build", "PDF bauen", Some("F5"))?)
         .build()?;
 

@@ -124,6 +124,8 @@ pub fn run() {
             commands::build::build_start,
             commands::build::build_cancel,
             commands::build::preview_pdf,
+            commands::build::synctex_edit,
+            commands::build::synctex_view,
             commands::build::export_tex,
             commands::build::export_pdf,
             commands::build::tex_status,

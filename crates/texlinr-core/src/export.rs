@@ -12,6 +12,7 @@ use crate::error::{CoreError, CoreResult};
 use crate::filesystem::write_atomic;
 use crate::images::{self, ImageEntry, FOLDER_NAME};
 use crate::latex::generator::{generate, BIB_FILE};
+use crate::latex::SourceMap;
 use crate::model::{ImageMeta, Project};
 
 /// Bilder, die beim Export verwendet werden (in der Reihenfolge der Bibliothek).
@@ -51,14 +52,14 @@ pub fn conflicts(project: &Project, entries: &[ImageEntry], tex_file: &Path) -> 
     result
 }
 
-/// Schreibt `.tex`, `.bib` und die Bilder. `entries` stammen aus einem frischen
+/// Schreibt `.tex`, `.bib` und die Bilder und liefert, welche Zeilen zu welchem Eintrag gehören. `entries` stammen aus einem frischen
 /// [`images::refresh`] des Bilderordners `image_dir`.
 pub fn write_document(
     project: &Project,
     entries: &[ImageEntry],
     image_dir: &Path,
     tex_file: &Path,
-) -> CoreResult<()> {
+) -> CoreResult<SourceMap> {
     let dir = tex_file
         .parent()
         .ok_or_else(|| CoreError::InvalidData("Ungültiger Zielpfad.".into()))?;
@@ -68,7 +69,8 @@ pub fn write_document(
     if let Some(bib) = &doc.bib {
         write_atomic(&bib_path(dir), bib.as_bytes())?;
     }
-    write_atomic(tex_file, doc.tex.as_bytes())
+    write_atomic(tex_file, doc.tex.as_bytes())?;
+    Ok(doc.map)
 }
 
 #[cfg(test)]

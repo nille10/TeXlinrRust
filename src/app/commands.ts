@@ -8,7 +8,7 @@
 import * as A from "./actions";
 import { isMac } from "../lib/platform";
 import { useView, type Area } from "../state/view";
-import { runEditorCommand } from "../editor/editorBridge";
+import { editorFocused, runEditorCommand } from "../editor/editorBridge";
 
 const AREAS: Record<string, Area> = {
   "view.tree": "tree",
@@ -71,6 +71,7 @@ const HANDLERS: Record<string, () => void> = {
   "outline.collapseAll": A.collapseAll,
   "view.togglePreview": () => useView.getState().togglePreview(),
   build: () => void A.build(),
+  "view.showInPdf": () => void A.showInPdf(editorFocused()),
   "settings.open": () => useView.getState().setSettingsOpen(true),
 };
 
@@ -117,6 +118,7 @@ export function commandForKey(e: KeyboardEvent, mac: boolean = isMac()): string 
         case "z": return "edit.undo";
         case "y": return "edit.redo";
         case "b": return "build";
+        case "j": return "view.showInPdf";
         case ",": return "settings.open";
         case "1": return "view.tree";
         case "2": return "view.images";

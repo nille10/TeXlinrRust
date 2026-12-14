@@ -181,3 +181,60 @@ fn title_page_fields_and_german_quotes_build() {
         );
     }
 }
+
+/// SyncTeX mit echtem pdflatex: Jede Notizzeile wird im PDF gefunden, und ein Klick auf die
+/// gefundene Stelle führt zurück zu genau diesem Eintrag und dieser Zeile.
+#[test]
+fn synctex_round_trip_between_entries_and_pdf() {
+    use texlinr_core::latex;
+    use texlinr_core::model::{LatexExportMode, OutlineNode, Project};
+    use texlinr_core::pdf::SyncTex;
+
+    let tex = detect::detect(None);
+    if !tex.found() {
+        eprintln!("Keine TeX-Installation gefunden – Test übersprungen.");
+        return;
+    }
+    for mode in [LatexExportMode::Standard, LatexExportMode::Expert] {
+        let mut project = Project::new("Arbeit");
+        let mut a = OutlineNode::new(1, "Einleitung");
+        a.content = "Erste Zeile der Einleitung.\nZweite Zeile, die ein wenig länger ist.\n\nNeuer Absatz mit $x^2$.".into();
+        let mut b = OutlineNode::new(2, "Unterpunkt");
+        b.content = "Text im Unterpunkt.".into();
+        a.children.push(b);
+        let mut c = OutlineNode::new(3, "Schluss");
+        c.content = "Letzter Satz.".into();
+        project.root.children.push(a);
+        project.root.children.push(c);
+        project.formalities.mode = mode;
+        let doc = latex::generate(&project, &[]);
+
+        let dir = tempfile::tempdir().unwrap();
+        let main = dir.path().join("main.tex");
+        fs::write(&main, &doc.tex).unwrap();
+        let result = compiler::compile(&main, &tex, None);
+        assert!(result.success, "{mode:?}: {:?}", result.errors);
+        let sync = SyncTex::load_for(&result.pdf.unwrap()).unwrap();
+
+        for (node, lines) in [
+            (1, vec![None, Some(0), Some(1), Some(3)]),
+            (2, vec![None, Some(0)]),
+            (3, vec![Some(0)]),
+        ] {
+            for line in lines {
+                let tex_line = doc.map.tex_line(node, line).unwrap();
+                let at = sync.view("main.tex", tex_line).unwrap_or_else(|| {
+                    panic!("{mode:?}: Eintrag {node}, Zeile {line:?} nicht im PDF")
+                });
+                assert!(at.width > 0.0 && at.height > 0.0, "{at:?}");
+                // Klick etwas rechts vom Anfang der Stelle, auf halber Höhe.
+                let back = sync
+                    .edit("main.tex", at.page, at.x + 2.0, at.y + at.height / 2.0)
+                    .and_then(|l| doc.map.locate(l))
+                    .unwrap();
+                assert_eq!(back.node, node, "{mode:?}: Zeile {line:?} → {back:?}");
+                assert_eq!(back.line, line, "{mode:?}: Eintrag {node}");
+            }
+        }
+    }
+}

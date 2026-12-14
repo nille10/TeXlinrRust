@@ -16,6 +16,7 @@ unicode-normalization = "0.1"
 image = { version = "0.25", default-features = false, features = ["png", "gif", "bmp", "jpeg"] }
 trash = "5"
 tracing.workspace = true
+flate2 = "1"
 
 [dev-dependencies]
 tempfile.workspace = true

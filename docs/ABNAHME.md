@@ -27,7 +27,7 @@ geprüft wird und was nur ein Mensch am echten System prüfen kann. Bitte jeden 
 | Ablauf Import → Bearbeiten → Rückgängig → Speichern → Öffnen → Speichern unter → LaTeX-Export (Byte für Byte wie Java) → PDF | `crates/texlinr-core/tests/workflow.rs` | alle (PDF-Schritt nur mit TeX) |
 | PDF-Build aller 18 Referenzfälle: Erfolg und Fehlermeldungen wie beim Java-Compiler, PDF-Text identisch (`TEXLINR_PDF_TEXT=1`) | `crates/texlinr-core/tests/tex_build.rs` | nur mit TeX (im Entwicklungscontainer) |
 | Gliederungsbefehle, Undo/Redo, Quellen, Bilder, Suche, Zoom-Logik, Vervollständigung, Tastenkürzel | Unit-Tests in Rust und `npm test` | alle |
-| Echte App: letztes Projekt beim Start, Notiz tippen + Strg+S, Strg+W + Strg+Z, Bereiche Strg+1…4, Suche Shift+Shift, F5 + Vorschau | `e2e/run.mjs` (WebDriver) | Linux |
+| Echte App: letztes Projekt beim Start, Notiz tippen + Strg+S, Strg+W + Strg+Z, Bereiche Strg+1…4, Suche Shift+Shift, F5 + Vorschau, Strg+J, Knopf „Im PDF zeigen“ und Strg+Klick (SyncTeX) | `e2e/run.mjs` (WebDriver) | Linux |
 
 ## Manuelle Prüfung
 
@@ -72,6 +72,7 @@ Für jeden Punkt: Ergebnis unter Windows (W) und macOS (M) eintragen.
 - [ ] W [ ] M Fehlerhafter Build (z. B. `\undefiniert` in einer Notiz): Dialog mit den ersten Fehlerzeilen und Log; die letzte gute Vorschau bleibt stehen.
 - [ ] W [ ] M Export als PDF (Strg/Cmd+E) mit Überschreib-Rückfrage.
 - [ ] W [ ] M Vorschau: Zoom-Stufen, Strg/Cmd+Mausrad zum Mauszeiger, Seitenbreite, 100 %, Verschieben mit der Maus, Doppelklick, Scrollposition bleibt nach erneutem Build.
+- [ ] W [ ] M SyncTeX: Strg/Cmd+Klick in die Vorschau wählt den Eintrag an dieser Stelle (Gliederung klappt auf) und setzt den Cursor in die passende Zeile der Notiz, auch bei Text auf Seite 2 ff., in Unterabschnitten und unter Abbildungen. Strg/Cmd+J (Knopf in der Werkzeugleiste, Menü „Ansicht → Im PDF zeigen“, Kontextmenü des Eintrags) springt umgekehrt zur Überschrift bzw. aus dem Notizfeld zur Zeile des Cursors und hebt sie kurz hervor. Klick auf Titelseite oder Literaturverzeichnis meldet „kein Eintrag“ in der Statusleiste.
 - [ ] W **MiKTeX:** Ein Projekt, das ein noch nicht installiertes Paket braucht (z. B. eine frische MiKTeX-Installation mit „Pakete nachinstallieren: Ja“), baut ohne Dialog durch; fehlende Pakete werden still nachinstalliert.
 - [ ] W MiKTeX ohne Perl: Der Build läuft über pdflatex (Hinweis „latexmk nicht gefunden“ im Log), kein Konsolenfenster blitzt auf.
 - [ ] M Aus dem Finder gestartet (nicht aus dem Terminal) findet die App MacTeX unter `/Library/TeX/texbin`.
