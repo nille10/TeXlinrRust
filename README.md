@@ -43,6 +43,16 @@ npm run tauri build    # Installationspaket
 
 Logs liegen im App-Datenordner unter `logs/`; die Stufe lässt sich mit `TEXLINR_LOG=debug` erhöhen.
 
+## Release
+
+1. Version in `Cargo.toml`, `package.json`, `package-lock.json` und `src-tauri/tauri.conf.json`
+   erhöhen und die Release-Notes unter `docs/releases/<Version>.md` anlegen.
+2. Nach dem Merge auf `main` baut der Workflow `release.yml` die Pakete für Windows, macOS und
+   Fedora und legt sie in einen Release-Entwurf `v<Version>` (auch von Hand startbar unter
+   Actions → Release).
+3. Entwurf auf GitHub prüfen und veröffentlichen. Erst dann entsteht der Tag, und die
+   Download-Seite auf texlinr.de zeigt die neue Version automatisch an.
+
 ## Website
 
 Die Website [texlinr.de](https://texlinr.de) (Start, Download, Handbuch, Vorlagen) liegt im eigenen

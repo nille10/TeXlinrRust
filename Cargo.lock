@@ -4706,7 +4706,7 @@ dependencies = [
 
 [[package]]
 name = "texlinr"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -4729,7 +4729,7 @@ dependencies = [
 
 [[package]]
 name = "texlinr-core"
-version = "0.1.0"
+version = "2.0.0"
 dependencies = [
  "flate2",
  "image",

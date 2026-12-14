@@ -1,0 +1,123 @@
+name: Release
+
+# Baut die Installationspakete und legt sie in einen Release-Entwurf auf GitHub.
+# Läuft, sobald auf main die Version in src-tauri/tauri.conf.json geändert wird, oder von Hand
+# (Actions → Release → Run workflow). Ein Entwurf ist nicht öffentlich und legt noch keinen Tag an:
+# Erst „Publish release“ auf GitHub erzeugt den Tag v<Version> und macht die Version auf
+# texlinr.de sichtbar. Ein schon veröffentlichtes Release wird nie verändert.
+
+on:
+  push:
+    branches: [main]
+    paths: [src-tauri/tauri.conf.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Release-Entwurf
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      skip: ${{ steps.draft.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version lesen und prüfen
+        id: version
+        run: |
+          app=$(jq -r .version src-tauri/tauri.conf.json)
+          npm_v=$(jq -r .version package.json)
+          cargo_v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          echo "tauri.conf.json $app · package.json $npm_v · Cargo.toml $cargo_v"
+          if [ "$app" != "$npm_v" ] || [ "$app" != "$cargo_v" ]; then
+            echo "::error::Die Versionen in tauri.conf.json, package.json und Cargo.toml stimmen nicht überein."
+            exit 1
+          fi
+          if [ ! -f "docs/releases/$app.md" ]; then
+            echo "::error::Release-Notes docs/releases/$app.md fehlen."
+            exit 1
+          fi
+          echo "version=$app" >> "$GITHUB_OUTPUT"
+          echo "tag=v$app" >> "$GITHUB_OUTPUT"
+      - name: Entwurf anlegen oder aktualisieren
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$state" = "false" ]; then
+            echo "::notice::$TAG ist bereits veröffentlicht und bleibt unverändert."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$state" = "none" ]; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "TeXlinr $VERSION" --notes-file "docs/releases/$VERSION.md"
+          else
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "TeXlinr $VERSION" --notes-file "docs/releases/$VERSION.md"
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+  bundle:
+    name: Paket (${{ matrix.name }})
+    needs: draft
+    if: needs.draft.outputs.skip != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            args: --target x86_64-pc-windows-msvc
+            target: x86_64-pc-windows-msvc
+          - name: macOS Apple Silicon
+            os: macos-latest
+            args: --target aarch64-apple-darwin
+            target: aarch64-apple-darwin
+          - name: Fedora x64 (RPM)
+            os: ubuntu-latest
+            args: --target x86_64-unknown-linux-gnu --bundles rpm
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux-Abhängigkeiten
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libssl-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      # Signierung und Notarisierung folgen, sobald die Zertifikate als Secrets hinterlegt sind.
+      - run: npx tauri build ${{ matrix.args }}
+      - name: Pakete an den Entwurf hängen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.draft.outputs.tag }}
+          BUNDLE: target/${{ matrix.target }}/release/bundle
+        run: |
+          shopt -s nullglob
+          files=("$BUNDLE"/msi/*.msi "$BUNDLE"/nsis/*.exe "$BUNDLE"/dmg/*.dmg "$BUNDLE"/rpm/*.rpm)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "::error::Keine Installationspakete gefunden."
+            exit 1
+          fi
+          printf '%s\n' "${files[@]}"
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
