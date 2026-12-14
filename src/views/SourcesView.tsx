@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { ipc, type SourceEdit, type SourcesAction, type SourcesState, type SourceEntry } from "../lib/ipc";
+import {
+  ipc, type BibImportPreview, type SourceEdit, type SourcesAction, type SourcesState, type SourceEntry,
+} from "../lib/ipc";
 import { reportError } from "../lib/errors";
 import { confirmWarning, today } from "../lib/confirm";
 import { Button } from "../components/Button";
 import { useProject } from "../state/project";
 import { useSchema } from "../state/schema";
+import { useToasts } from "../state/toast";
+import { BibImportDialog } from "./BibImportDialog";
 
 /** Text einer Listenzeile wie in `SourcePanel` (⚠ bei fehlenden Pflichtfeldern). */
 export function rowText(entry: SourceEntry, missing: number): string {
@@ -32,6 +36,7 @@ export function SourcesView() {
   const schema = useSchema((s) => s.schema);
   const [state, setState] = useState<SourcesState | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
+  const [bibPreview, setBibPreview] = useState<BibImportPreview | null>(null);
   const pending = useRef(0);
   const focusFirst = useRef(false);
   const form = useRef<HTMLDivElement>(null);
@@ -86,6 +91,30 @@ export function SourcesView() {
     void run({ action: "delete", index: selected });
   };
 
+  const checkBib = async () => {
+    try {
+      const preview = await ipc.sourcesImportBibCheck();
+      if (preview) setBibPreview(preview);
+    } catch (error) {
+      reportError(error, "Import fehlgeschlagen");
+    }
+  };
+
+  const applyBib = async () => {
+    const fileName = bibPreview?.fileName ?? "";
+    setBibPreview(null);
+    try {
+      const result = await ipc.sourcesImportBibApply();
+      accept(result.state);
+      const n = result.added;
+      useToasts.getState().push("info", n === 1
+        ? `1 Quelle aus „${fileName}“ hinzugefügt.`
+        : `${n} Quellen aus „${fileName}“ hinzugefügt.`);
+    } catch (error) {
+      reportError(error, "Import fehlgeschlagen");
+    }
+  };
+
   if (!state || !schema) return null;
   const row = selected !== null ? state.rows[selected] : undefined;
   const entry = row?.entry;
@@ -122,6 +151,10 @@ export function SourcesView() {
             focusFirst.current = true;
             void run({ action: "add", current: selected });
           }}>+ Neue Quelle</Button>
+          <Button className="justify-center" title="Einträge einer .bib-Datei anhängen (vorhandene bleiben unverändert)"
+            onClick={() => void checkBib()}>
+            Aus .bib importieren …
+          </Button>
           <div className="grid grid-cols-2 gap-1.5">
             <Button className="justify-center" disabled={selected === null}
               onClick={() => selected !== null && void run({ action: "duplicate", index: selected })}>
@@ -216,6 +249,9 @@ export function SourcesView() {
           </div>
         </div>
       </div>
+      {bibPreview && (
+        <BibImportDialog preview={bibPreview} onApply={() => void applyBib()} onClose={() => setBibPreview(null)} />
+      )}
     </div>
   );
 }

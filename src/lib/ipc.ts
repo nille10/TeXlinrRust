@@ -207,6 +207,22 @@ export type SourceEdit =
   | { op: "setCorporateAuthor"; value: boolean }
   | { op: "regenerateKey" };
 
+export interface BibIssue {
+  key: string;
+  line: number;
+  message: string;
+}
+
+/** Prüfbericht vor dem Import einer .bib-Datei (`sources_import_bib_check`). */
+export interface BibImportPreview {
+  fileName: string;
+  added: { key: string; title: string; typeLabel: string }[];
+  skipped: BibIssue[];
+  invalid: BibIssue[];
+  notes: BibIssue[];
+  fileNotes: string[];
+}
+
 export type SourcesAction =
   | { action: "add"; current: number | null }
   | { action: "duplicate"; index: number }
@@ -378,6 +394,9 @@ export const ipc = {
     call<SourcesState>("sources_apply", { action, today }),
   sourcesCopyBib: () => call<void>("sources_copy_bib"),
   sourcesSaveBib: () => call<string | null>("sources_save_bib"),
+  sourcesImportBibCheck: () => call<BibImportPreview | null>("sources_import_bib_check"),
+  sourcesImportBibApply: () =>
+    call<{ state: SourcesState; added: number }>("sources_import_bib_apply"),
   imagesRefresh: () => call<ImagesState>("images_refresh"),
   imagesImportDialog: () => call<ImportedImages | null>("images_import_dialog"),
   imagesImportDropped: () => call<ImportedImages | null>("images_import_dropped"),

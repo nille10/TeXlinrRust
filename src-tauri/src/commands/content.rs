@@ -7,6 +7,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
 use texlinr_core::images::{self, ImageEntry};
+use texlinr_core::latex::bib_import::{self, ImportIssue};
 use texlinr_core::latex::bibtex;
 use texlinr_core::model::{ImagePlacement, LatexSettings, SourceEntry};
 use texlinr_core::sources_ops::{self, SourceEdit, SourceIssues};
@@ -159,6 +160,111 @@ pub async fn sources_save_bib(
     };
     texlinr_core::filesystem::write_atomic(&target, text.as_bytes())?;
     Ok(Some(target.display().to_string()))
+}
+
+/// Eine Quelle, die der `.bib`-Import hinzufügen würde.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BibPreviewEntry {
+    pub key: String,
+    pub title: String,
+    pub type_label: String,
+}
+
+/// Prüfbericht vor dem Import einer `.bib`-Datei.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BibImportPreview {
+    pub file_name: String,
+    pub added: Vec<BibPreviewEntry>,
+    pub skipped: Vec<ImportIssue>,
+    pub invalid: Vec<ImportIssue>,
+    pub notes: Vec<ImportIssue>,
+    pub file_notes: Vec<String>,
+}
+
+fn read_bib(file: &std::path::Path, existing: &[SourceEntry]) -> AppResult<bib_import::BibImport> {
+    let bytes = std::fs::read(file).map_err(|e| texlinr_core::CoreError::io(file, e))?;
+    let (text, note) = bib_import::decode(&bytes).map_err(|e| AppError::Invalid(e.0))?;
+    let mut report = bib_import::import(&text, existing).map_err(|e| AppError::Invalid(e.0))?;
+    report.file_notes.extend(note);
+    Ok(report)
+}
+
+/// „Aus .bib importieren …“, Schritt 1: Datei wählen und prüfen, ohne etwas zu ändern.
+#[tauri::command]
+pub async fn sources_import_bib_check(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<Option<BibImportPreview>> {
+    let dir = state.with_session(|s| Ok(s.paths.root.clone()))?;
+    let Some(file) = dialogs::pick_file(
+        &app,
+        ".bib-Datei importieren",
+        &[("BibTeX (*.bib)", &["bib"])],
+        Some(&dir),
+    ) else {
+        return Ok(None);
+    };
+    let report = state.with_session(|s| read_bib(&file, &s.project.sources))?;
+    *state.pending_bib.lock().unwrap_or_else(|e| e.into_inner()) = Some(file.clone());
+    Ok(Some(BibImportPreview {
+        file_name: file
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
+        added: report
+            .added
+            .iter()
+            .map(|e| BibPreviewEntry {
+                key: e.key.clone(),
+                title: e.get(texlinr_core::model::SourceField::Title).to_string(),
+                type_label: e.source_type.label().to_string(),
+            })
+            .collect(),
+        skipped: report.skipped,
+        invalid: report.invalid,
+        notes: report.notes,
+        file_notes: report.file_notes,
+    }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BibImported {
+    pub state: SourcesState,
+    pub added: usize,
+}
+
+/// Schritt 2: die geprüfte Datei übernehmen. Sie wird neu gelesen und gegen die aktuelle Liste
+/// geprüft; vorhandene Quellen werden nie geändert, nur neue angehängt.
+#[tauri::command]
+pub fn sources_import_bib_apply(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<BibImported> {
+    let file = state
+        .pending_bib
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .ok_or_else(|| AppError::Invalid("Keine geprüfte .bib-Datei.".into()))?;
+    let result = state.with_session(|s| {
+        let report = read_bib(&file, &s.project.sources)?;
+        let before = s.project.sources.len();
+        let first = bib_import::append(&mut s.project.sources, report);
+        let added = s.project.sources.len() - before;
+        if added > 0 {
+            s.dirty = true;
+        }
+        Ok(BibImported {
+            state: sources_state(s, first),
+            added,
+        })
+    });
+    refresh_title(&app, &state);
+    result
 }
 
 // ── Bilder ──────────────────────────────────────────────────────────────────
