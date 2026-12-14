@@ -110,6 +110,8 @@ pub fn run() {
             commands::content::sources_apply,
             commands::content::sources_copy_bib,
             commands::content::sources_save_bib,
+            commands::content::sources_import_bib_check,
+            commands::content::sources_import_bib_apply,
             commands::content::images_refresh,
             commands::content::images_import_dialog,
             commands::content::images_import_dropped,

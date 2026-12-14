@@ -24,6 +24,9 @@ pub struct AppState {
     pub dropped: Mutex<Vec<PathBuf>>,
     /// Zuletzt gewählter Ordner für „Export als PDF“ (Java: `lastPdfDirectory`).
     pub last_pdf_dir: Mutex<Option<PathBuf>>,
+    /// Die zuletzt geprüfte `.bib`-Datei, die „Hinzufügen“ übernimmt (der Pfad kommt nie aus
+    /// dem Frontend).
+    pub pending_bib: Mutex<Option<PathBuf>>,
 }
 
 #[derive(Default)]
@@ -43,6 +46,7 @@ impl AppState {
             build: Mutex::new(BuildState::default()),
             dropped: Mutex::new(Vec::new()),
             last_pdf_dir: Mutex::new(None),
+            pending_bib: Mutex::new(None),
         }
     }
 
