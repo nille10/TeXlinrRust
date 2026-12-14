@@ -5,8 +5,8 @@ use tauri_plugin_opener::OpenerExt;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-/// Adresse des Benutzerhandbuchs (wie `Menubar.showAbout` in der Java-Version).
-pub const MANUAL_URL: &str = "https://github.com/nille10/TeXlinr/blob/main/Handbuch.md";
+/// Adresse des Benutzerhandbuchs auf der Projekt-Website (Branch `gh-pages`).
+pub const MANUAL_URL: &str = "https://texlinr.de/handbuch.html";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
